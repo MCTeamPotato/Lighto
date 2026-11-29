@@ -16,6 +16,8 @@ public final class Lighto {
     public Lighto(FMLJavaModLoadingContext context) {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
 
+        System.out.println("Naruto once said, let there be light. And there is Lighto.");
+
         context.registerConfig(ModConfig.Type.CLIENT, LightoConfig.SPEC);
 
         // The config button only exists when the editor can actually be built. Registering the

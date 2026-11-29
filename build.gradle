@@ -142,6 +142,10 @@ tasks.register("publishCurseForge", TaskPublishCurseForge) {
         mainFile.addModLoader(isNeo ? "NeoForge" : "Forge")
         mainFile.addJavaVersion("Java ${versionKeys.java}")
         mainFile.addGameVersion(minecraft_version)
+        mainFile.addOptional("narutoui")
+        mainFile.addOptional("modern-ui")
+        mainFile.addOptional("emberdium")
+        mainFile.addOptional("embeddium")
 
         UploadArtifact sourceFile = mainFile.withAdditionalFile(sourcesJar)
         sourceFile.changelog = changelog
