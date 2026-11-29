@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "package": "me.kall.lighto.mixin",
+  "plugin": "me.kall.lighto.mixin.LightoMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "client": [
+    "cheaplighting.CheapLightingMixin",
+    "embeddium.BlockRendererMixin",
+    "embeddium.FluidRendererMixin",
+    "embeddium.LightPipelineProviderMixin",
+    "embeddium.QuadLightDataMixin",
+    "embeddium.WorldSliceMixin",
+    "vanilla.BlockEntityRenderDispatcherMixin",
+    "vanilla.ClientChunkCacheMixin",
+    "vanilla.ClientLevelMixin",
+    "vanilla.EntityRenderDispatcherMixin",
+    "vanilla.ModelBlockRendererMixin",
+    "vanilla.ParticleEngineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+  ]
+}

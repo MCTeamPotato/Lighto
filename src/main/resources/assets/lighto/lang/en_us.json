@@ -1,0 +1,105 @@
+{
+  "lighto.options.page": "Lighto",
+
+  "lighto.options.enabled": "Colored Lighting",
+  "lighto.options.enabled.tooltip": "Tints terrain, entities and block entities by the color of nearby light sources. Brightness still comes from the vanilla light engine.",
+
+  "lighto.options.strength": "Tint Strength",
+  "lighto.options.strength.tooltip": "How strongly the computed hue is applied. 0% disables the tint without turning the mod off.",
+
+  "lighto.options.sky_influence": "Sky Light Influence",
+  "lighto.options.sky_influence.tooltip": "How much sky light washes the color out. 100% is physical mixing (colored lamps look pale in daylight). Lower values keep the color in bright places.",
+
+  "lighto.options.tint_entities": "Tint Entities",
+  "lighto.options.tint_entities.tooltip": "Also tint entities and block entities by the light color at their position.",
+
+  "lighto.options.tint_particles": "Tint Particles",
+  "lighto.options.tint_particles.tooltip": "Tint particles by the light color at their position. When off, particles keep their vanilla colors.",
+
+  "lighto.options.rebuilds_per_tick": "Mesh Rebuilds per Tick",
+  "lighto.options.rebuilds_per_tick.tooltip": "Upper bound for section rebuilds caused only by a color change. Vanilla light updates are not limited by this.",
+
+  "lighto.editor.title": "Lighto Colors",
+  "lighto.editor.empty.selection": "Select a block to edit its color",
+
+  "lighto.editor.search": "Search name or id",
+  "lighto.editor.filter.all": "All",
+  "lighto.editor.filter.custom": "Custom",
+  "lighto.editor.filter.unlit": "Uncolored lights",
+  "lighto.editor.filter.filter": "Filters",
+
+  "lighto.editor.state.default": "Default",
+  "lighto.editor.state.modified": "Modified",
+  "lighto.editor.state.added": "Added",
+  "lighto.editor.state.masked": "Masked",
+  "lighto.editor.state.api": "API locked",
+
+  "lighto.editor.role.emitter": "Light",
+  "lighto.editor.role.filter": "Filter",
+
+  "lighto.editor.emission": "Light level %s",
+  "lighto.editor.low_emission": "This block only emits level %s, so every channel has just a few steps and the color will look dark.",
+  "lighto.editor.preview_day": "Preview in daylight",
+  "lighto.editor.api_locked": "Controlled by another mod; the editor cannot change it.",
+
+  "lighto.editor.spread": "Spread",
+  "lighto.editor.spread.tooltip": "How far the color travels. Lower values also desaturate faster. It does not change the block's brightness.",
+  "lighto.editor.filter": "Filter",
+
+  "lighto.editor.add.held": "Add Held Block",
+  "lighto.editor.add.crosshair": "Add Targeted Block",
+  "lighto.editor.add.id": "Add",
+  "lighto.editor.add.id_hint": "minecraft:torch",
+
+  "lighto.editor.action.undo": "Undo",
+  "lighto.editor.action.redo": "Redo",
+  "lighto.editor.action.export": "Export Pack",
+  "lighto.editor.action.reset_all": "Reset All",
+  "lighto.editor.action.discard": "Discard Session",
+  "lighto.editor.action.done": "Done",
+  "lighto.editor.action.restore": "Restore Default",
+  "lighto.editor.action.mask": "Mask",
+  "lighto.editor.action.suggest": "Suggest Color",
+  "lighto.editor.action.fill_uncolored": "Fill Uncolored Lights",
+  "lighto.editor.confirm.sure": "Confirm?",
+
+  "lighto.editor.notify.not_block": "The main hand is not holding a block",
+  "lighto.editor.notify.no_target": "No block under the crosshair",
+  "lighto.editor.notify.unknown_block": "Unknown block %s",
+  "lighto.editor.notify.export_failed": "Export failed",
+  "lighto.editor.notify.exported": "Exported to %s",
+  "lighto.editor.notify.no_suggestion": "This block has no readable texture",
+  "lighto.editor.notify.suggested": "Applied the suggested color",
+  "lighto.editor.notify.suggested_unsure": "The texture has no clear hue, applied a warm white",
+  "lighto.editor.notify.nothing_to_fill": "No uncolored light has a usable texture",
+  "lighto.editor.notify.filled": "Filled %s lights, skipped %s",
+
+  "lighto.command.no_world": "[Lighto] no world is loaded",
+  "lighto.command.refresh": "[Lighto] refreshed %s block types, %s loaded positions",
+  "lighto.command.verify.match": "[Lighto] all %s cells match a full rescan (radius %s)",
+  "lighto.command.verify.differ": "[Lighto] %s cells differ from a full rescan (radius %s), first at %s",
+
+  "lighto.command.edit.applied": "[Lighto] %s -> %s, spread %s",
+  "lighto.command.edit.undone": "[Lighto] undone",
+  "lighto.command.edit.redone": "[Lighto] redone",
+  "lighto.command.edit.nothing_undo": "[Lighto] nothing to undo",
+  "lighto.command.edit.nothing_redo": "[Lighto] nothing to redo",
+  "lighto.command.edit.reset": "[Lighto] %s restored to defaults",
+  "lighto.command.edit.masked": "[Lighto] %s is now masked",
+  "lighto.command.edit.unknown_block": "[Lighto] unknown block %s",
+
+  "key.categories.lighto": "Lighto",
+  "key.lighto.quick_color": "Quick Color Picker",
+
+  "lighto.quick.title": "Quick Color",
+  "lighto.quick.emission": "Light level %s",
+  "lighto.quick.spread": "Spread",
+  "lighto.quick.spread.tooltip": "How far the color travels. Lower values also desaturate faster. It does not change the block's brightness.",
+  "lighto.quick.filter": "Also a filter",
+  "lighto.quick.filter.tooltip": "Light passing through this block takes the same color.",
+  "lighto.quick.undo": "Undo",
+  "lighto.quick.reset": "Restore default",
+  "lighto.quick.full_editor": "Open full editor",
+  "lighto.quick.no_target": "Look at a block, or hold a block item",
+  "lighto.quick.needs_narutoui": "[Lighto] the quick color panel needs NarutoUI"
+}

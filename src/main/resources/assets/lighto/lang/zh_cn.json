@@ -1,0 +1,105 @@
+{
+  "lighto.options.page": "Lighto 彩色光照",
+
+  "lighto.options.enabled": "彩色光照",
+  "lighto.options.enabled.tooltip": "按附近光源的颜色给地形、实体和方块实体染色。亮度仍然完全由原版光照引擎决定。",
+
+  "lighto.options.strength": "染色强度",
+  "lighto.options.strength.tooltip": "色相叠加的强度。0% 等于只关染色、不关整个 mod。",
+
+  "lighto.options.sky_influence": "天光稀释",
+  "lighto.options.sky_influence.tooltip": "天光把颜色冲淡的程度。100% 是物理混合（白天彩色灯看起来偏白）；越低，明亮处的颜色越保留。",
+
+  "lighto.options.tint_entities": "实体染色",
+  "lighto.options.tint_entities.tooltip": "同时按实体所在位置的光色给实体和方块实体染色。",
+
+  "lighto.options.tint_particles": "粒子染色",
+  "lighto.options.tint_particles.tooltip": "按粒子所在位置的光色给粒子染色。关闭后粒子的颜色仍按原版渲染。",
+
+  "lighto.options.rebuilds_per_tick": "每帧网格重建上限",
+  "lighto.options.rebuilds_per_tick.tooltip": "只由颜色变化触发（光照没变）的区块重建上限。原版光照更新不受此限制。",
+
+  "lighto.editor.title": "Lighto 光照颜色",
+  "lighto.editor.empty.selection": "选中一个方块来改颜色",
+
+  "lighto.editor.search": "搜索名称或 id",
+  "lighto.editor.filter.all": "全部",
+  "lighto.editor.filter.custom": "已修改",
+  "lighto.editor.filter.unlit": "未上色的灯",
+  "lighto.editor.filter.filter": "滤光",
+
+  "lighto.editor.state.default": "默认",
+  "lighto.editor.state.modified": "已修改",
+  "lighto.editor.state.added": "已添加",
+  "lighto.editor.state.masked": "已屏蔽",
+  "lighto.editor.state.api": "API 锁定",
+
+  "lighto.editor.role.emitter": "发光",
+  "lighto.editor.role.filter": "滤光",
+
+  "lighto.editor.emission": "发光等级 %s",
+  "lighto.editor.low_emission": "这个方块只有 %s 级发光，每个通道只有几档，颜色会比较暗。",
+  "lighto.editor.preview_day": "按白天预览",
+  "lighto.editor.api_locked": "由其他模组指定，编辑器无法覆盖。",
+
+  "lighto.editor.spread": "扩散强度",
+  "lighto.editor.spread.tooltip": "颜色能传多远。数值越低，颜色也会更快褪成偏白；不改变方块本身的亮度。",
+  "lighto.editor.filter": "作为滤光",
+
+  "lighto.editor.add.held": "添加手持方块",
+  "lighto.editor.add.crosshair": "添加准星方块",
+  "lighto.editor.add.id": "添加",
+  "lighto.editor.add.id_hint": "minecraft:torch",
+
+  "lighto.editor.action.undo": "撤销",
+  "lighto.editor.action.redo": "重做",
+  "lighto.editor.action.export": "导出资源包",
+  "lighto.editor.action.reset_all": "全部重置",
+  "lighto.editor.action.discard": "放弃本次会话",
+  "lighto.editor.action.done": "完成",
+  "lighto.editor.action.restore": "恢复默认",
+  "lighto.editor.action.mask": "屏蔽",
+  "lighto.editor.action.suggest": "建议颜色",
+  "lighto.editor.action.fill_uncolored": "填充未上色的灯",
+  "lighto.editor.confirm.sure": "确认？",
+
+  "lighto.editor.notify.not_block": "主手不是方块",
+  "lighto.editor.notify.no_target": "准星没有对准方块",
+  "lighto.editor.notify.unknown_block": "找不到方块 %s",
+  "lighto.editor.notify.export_failed": "导出失败",
+  "lighto.editor.notify.exported": "已导出到 %s",
+  "lighto.editor.notify.no_suggestion": "这个方块没有可读取的贴图",
+  "lighto.editor.notify.suggested": "已应用建议颜色",
+  "lighto.editor.notify.suggested_unsure": "贴图没有明显色相，已应用暖白",
+  "lighto.editor.notify.nothing_to_fill": "没有可用的未上色灯",
+  "lighto.editor.notify.filled": "已填充 %s 种灯，跳过 %s 种",
+
+  "lighto.command.no_world": "[Lighto] 当前没有加载世界",
+  "lighto.command.refresh": "[Lighto] 刷新 %s 种方块，%s 个位置",
+  "lighto.command.verify.match": "[Lighto] %s 格与全量重扫一致（半径 %s）",
+  "lighto.command.verify.differ": "[Lighto] %s 格与全量重扫不一致（半径 %s），首个在 %s",
+
+  "lighto.command.edit.applied": "[Lighto] %s -> %s，扩散强度 %s",
+  "lighto.command.edit.undone": "[Lighto] 已撤销",
+  "lighto.command.edit.redone": "[Lighto] 已重做",
+  "lighto.command.edit.nothing_undo": "[Lighto] 没有可撤销的操作",
+  "lighto.command.edit.nothing_redo": "[Lighto] 没有可重做的操作",
+  "lighto.command.edit.reset": "[Lighto] %s 已恢复默认",
+  "lighto.command.edit.masked": "[Lighto] %s 已屏蔽",
+  "lighto.command.edit.unknown_block": "[Lighto] 找不到方块 %s",
+
+  "key.categories.lighto": "Lighto",
+  "key.lighto.quick_color": "快速取色",
+
+  "lighto.quick.title": "快速取色",
+  "lighto.quick.emission": "发光等级 %s",
+  "lighto.quick.spread": "扩散强度",
+  "lighto.quick.spread.tooltip": "颜色能传多远。数值越低，颜色也会更快褪成偏白；不改变方块本身的亮度。",
+  "lighto.quick.filter": "同时作为滤光",
+  "lighto.quick.filter.tooltip": "穿过这个方块的光会变成同一个颜色。",
+  "lighto.quick.undo": "撤销",
+  "lighto.quick.reset": "恢复默认",
+  "lighto.quick.full_editor": "打开完整编辑器",
+  "lighto.quick.no_target": "看向一个方块，或手持方块物品",
+  "lighto.quick.needs_narutoui": "[Lighto] 快速取色面板需要 NarutoUI"
+}
