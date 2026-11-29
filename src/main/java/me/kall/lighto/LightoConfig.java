@@ -22,8 +22,7 @@ public final class LightoConfig {
         ENABLED = builder.define("enabled", true);
         STRENGTH = builder.defineInRange("strength", 1.0D, 0.0D, 1.0D);
         SKY_INFLUENCE = builder
-                .comment("How much sky light dilutes the tint. 1.0 = physical mixing (colored lamps look washed out",
-                        "in daylight), 0.0 = any block light fully tints even under open sky.")
+                .comment("How much sky light dilutes the tint. 1.0 = physical mixing (colored lamps look washed out", "in daylight), 0.0 = any block light fully tints even under open sky.")
                 .defineInRange("sky_influence", 1.0D, 0.0D, 1.0D);
         TINT_ENTITIES = builder.define("tint_entities", true);
         TINT_PARTICLES = builder.define("tint_particles", true);

@@ -42,6 +42,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 
 @Mod.EventBusSubscriber(value = Dist.CLIENT, modid = Lighto.MOD_ID)
@@ -67,7 +68,7 @@ public final class LightoClient {
     /**
      * Guards every refresh collection above.
      *
-     * <p>Modern UI dispatches touch events on its own UI thread, so a colour drag reaches
+     * <p>Modern UI dispatches touch events on its own UI thread, so a color drag reaches
      * {@link #refreshBlocks} off the render thread while {@link #drainRefresh} is dequeuing on the
      * render thread. Without the lock the fastutil sets rehash under each other and throw
      * {@code ArrayIndexOutOfBoundsException} from inside the tick handler.
@@ -89,9 +90,9 @@ public final class LightoClient {
     /**
      * Bumped by every event that can change which blocks are loaded or where they are: block
      * updates, chunk load/unload and a world reset. The position scan is reused until this changes,
-     * so dragging a colour slider rescans once instead of ten times a second.
+     * so dragging a color slider rescans once instead of ten times a second.
      */
-    private static volatile int worldVersion;
+    private static final AtomicInteger WORLD_VERSION = new AtomicInteger();
 
     private LightoClient() {}
 
@@ -168,7 +169,7 @@ public final class LightoClient {
         ColorLightEngine engine = LightoClient.engine;
         if (engine == null || event.getLevel() != engine.level() || !(event.getChunk() instanceof LevelChunk chunk)) return;
 
-        worldVersion++;
+        WORLD_VERSION.incrementAndGet();
         scanChunk(engine, chunk);
         markChanged(engine.takeChanged());
     }
@@ -195,7 +196,7 @@ public final class LightoClient {
         ColorLightEngine engine = LightoClient.engine;
         if (engine == null || event.getLevel() != engine.level()) return;
 
-        worldVersion++;
+        WORLD_VERSION.incrementAndGet();
         Level level = engine.level();
         ChunkPos pos = event.getChunk().getPos();
 
@@ -259,9 +260,8 @@ public final class LightoClient {
         // Only a changed block that is one of the blocks the last scan looked for can move a
         // scanned position, so a busy world (crops, redstone) does not force a rescan while the
         // player is dragging a colour.
-        if (!scannedBlocks.isEmpty()
-                && (scannedBlocks.contains(oldState.getBlock()) || scannedBlocks.contains(newState.getBlock()))) {
-            worldVersion++;
+        if (!scannedBlocks.isEmpty() && (scannedBlocks.contains(oldState.getBlock()) || scannedBlocks.contains(newState.getBlock()))) {
+            WORLD_VERSION.incrementAndGet();
         }
 
         Level level = engine.level();
@@ -335,7 +335,7 @@ public final class LightoClient {
      *
      * <p>Finding the positions is the expensive part (4096 cells for every section whose palette
      * contains a target), so the result is reused until the world changes, the target set changes,
-     * or {@value #REFRESH_SCAN_TTL_MS} ms have passed. {@link #worldVersion} is what makes a drag on
+     * or {@value #REFRESH_SCAN_TTL_MS} ms have passed. {@link #WORLD_VERSION} is what makes a drag on
      * the colour picker scan once instead of once per 100 ms.
      *
      * <p>The recompute itself is queued by position and spread over client ticks
@@ -376,10 +376,10 @@ public final class LightoClient {
         synchronized (REFRESH_LOCK) {
             long now = Util.getMillis();
 
-            if (scannedVersion != worldVersion || !targets.equals(scannedBlocks) || now - scannedAt >= REFRESH_SCAN_TTL_MS) {
+            if (scannedVersion != WORLD_VERSION.get() || !targets.equals(scannedBlocks) || now - scannedAt >= REFRESH_SCAN_TTL_MS) {
                 scanPositions(engine.level(), minecraft, targets);
                 scannedBlocks = targets;
-                scannedVersion = worldVersion;
+                scannedVersion = WORLD_VERSION.get();
                 scannedAt = Util.getMillis();
             }
 
@@ -415,7 +415,7 @@ public final class LightoClient {
             scannedVersion = -1;
             pendingScan = null;
             lastScanCount = 0;
-            worldVersion++;
+            WORLD_VERSION.incrementAndGet();
         }
     }
 
@@ -488,9 +488,7 @@ public final class LightoClient {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
 
-        if (engine == null || level == null) {
-            return 0;
-        }
+        if (engine == null || level == null) return 0;
 
         engine.clear();
         REBUILDS.clear();
