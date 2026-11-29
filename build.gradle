@@ -144,7 +144,7 @@ tasks.register("publishCurseForge", TaskPublishCurseForge) {
         mainFile.addGameVersion(minecraft_version)
         mainFile.addOptional("narutoui")
         mainFile.addOptional("modern-ui")
-        mainFile.addOptional("emberdium")
+        mainFile.addOptional("emberbium")
         mainFile.addOptional("embeddium")
 
         UploadArtifact sourceFile = mainFile.withAdditionalFile(sourcesJar)
