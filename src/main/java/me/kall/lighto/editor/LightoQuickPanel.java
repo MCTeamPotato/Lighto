@@ -3,15 +3,7 @@ package me.kall.lighto.editor;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.graphics.drawable.ShapeDrawable;
 import icyllis.modernui.view.Gravity;
-import icyllis.modernui.view.View;
-import icyllis.modernui.widget.Button;
-import icyllis.modernui.widget.Checkable;
-import icyllis.modernui.widget.FrameLayout;
-import icyllis.modernui.widget.LinearLayout;
-import icyllis.modernui.widget.ScrollView;
-import icyllis.modernui.widget.SeekBar;
-import icyllis.modernui.widget.Switch;
-import icyllis.modernui.widget.TextView;
+import icyllis.modernui.widget.*;
 import me.kall.lighto.color.ColorLightColors;
 import me.kall.lighto.color.LightColorTable;
 import me.kall.narutoui.mui.background.MuiBackground;
@@ -87,6 +79,7 @@ public final class LightoQuickPanel {
      * One built panel. Kept as a small object so the session listener can refresh it and so the
      * screen can detach it on close.
      */
+    @SuppressWarnings("DuplicatedCode")
     private static final class Panel {
         private final FrameLayout root;
         private final LightColorEditSession session;
@@ -193,15 +186,12 @@ public final class LightoQuickPanel {
 
             this.filterSwitch = MuiControls.switchControl(context, theme);
             this.filterSwitch.setChecked(record.hasFilter());
-            this.filterSwitch.setOnCheckedChangeListener(new Checkable.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(View button, boolean checked) {
-                    if (Panel.this.refreshing) return;
-                    if (checked) {
-                        Panel.this.session.enableFilter(Panel.this.block, Panel.this.picker.color() & 0xFFFFFF);
-                    } else {
-                        Panel.this.session.maskFilter(Panel.this.block);
-                    }
+            this.filterSwitch.setOnCheckedChangeListener((button, checked) -> {
+                if (Panel.this.refreshing) return;
+                if (checked) {
+                    Panel.this.session.enableFilter(Panel.this.block, Panel.this.picker.color() & 0xFFFFFF);
+                } else {
+                    Panel.this.session.maskFilter(Panel.this.block);
                 }
             });
             filterRow.addView(this.filterSwitch, MuiControls.wrap());

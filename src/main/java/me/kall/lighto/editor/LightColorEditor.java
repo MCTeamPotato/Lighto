@@ -5,14 +5,7 @@ import icyllis.modernui.graphics.drawable.ColorDrawable;
 import icyllis.modernui.graphics.drawable.ShapeDrawable;
 import icyllis.modernui.view.Gravity;
 import icyllis.modernui.view.View;
-import icyllis.modernui.widget.Button;
-import icyllis.modernui.widget.Checkable;
-import icyllis.modernui.widget.FrameLayout;
-import icyllis.modernui.widget.LinearLayout;
-import icyllis.modernui.widget.ScrollView;
-import icyllis.modernui.widget.SeekBar;
-import icyllis.modernui.widget.Switch;
-import icyllis.modernui.widget.TextView;
+import icyllis.modernui.widget.*;
 import me.kall.lighto.color.ColorLightColors;
 import me.kall.lighto.color.LightColorStore;
 import me.kall.lighto.color.LightColorTable;
@@ -23,26 +16,17 @@ import me.kall.narutoui.mui.layout.MuiControls;
 import me.kall.narutoui.mui.screen.MuiConfigScreen;
 import me.kall.narutoui.mui.theme.MuiTheme;
 import me.kall.narutoui.mui.util.MuiLocalization;
-import me.kall.narutoui.mui.widget.MuiBadge;
-import me.kall.narutoui.mui.widget.MuiChipGroup;
-import me.kall.narutoui.mui.widget.MuiColorPicker;
-import me.kall.narutoui.mui.widget.MuiLazyList;
-import me.kall.narutoui.mui.widget.MuiMasterDetail;
-import me.kall.narutoui.mui.widget.MuiSearchField;
+import me.kall.narutoui.mui.widget.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 /**
  * The color table editor: a searchable master list on the left and a live detail panel on the right.
@@ -268,7 +252,7 @@ public final class LightColorEditor {
         pane.addView(search, MuiControls.fill());
 
         MuiChipGroup<FilterKind> chips = new MuiChipGroup<FilterKind>(context, theme)
-                .options(List.of(FilterKind.values()), kind -> kind.label())
+                .options(List.of(FilterKind.values()), FilterKind::label)
                 .selected(this.filterKind)
                 .onChanged(selection -> {
                     this.filterKind = selection.isEmpty() ? FilterKind.ALL : selection.iterator().next();
@@ -445,7 +429,7 @@ public final class LightColorEditor {
         }
 
         MuiChipGroup<Role> roleChips = new MuiChipGroup<Role>(context, theme)
-                .options(List.of(Role.values()), value -> value.label())
+                .options(List.of(Role.values()), Role::label)
                 .selected(this.role)
                 .onChanged(selection -> {
                     this.role = selection.isEmpty() ? Role.EMITTER : selection.iterator().next();
@@ -520,12 +504,9 @@ public final class LightColorEditor {
 
         Switch daySwitch = MuiControls.switchControl(context, theme);
         daySwitch.setChecked(this.dayPreview);
-        daySwitch.setOnCheckedChangeListener(new Checkable.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(View button, boolean checked) {
-                LightColorEditor.this.dayPreview = checked;
-                if (LightColorEditor.this.preview != null) LightColorEditor.this.preview.day(checked);
-            }
+        daySwitch.setOnCheckedChangeListener((button, checked) -> {
+            LightColorEditor.this.dayPreview = checked;
+            if (LightColorEditor.this.preview != null) LightColorEditor.this.preview.day(checked);
         });
         dayRow.addView(daySwitch, MuiControls.wrap());
 
@@ -538,16 +519,13 @@ public final class LightColorEditor {
         this.filterSwitch = MuiControls.switchControl(context, theme);
         this.filterSwitch.setEnabled(record.editable());
         this.filterSwitch.setChecked(record.hasFilter());
-        this.filterSwitch.setOnCheckedChangeListener(new Checkable.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(View button, boolean checked) {
-                if (refreshing || !record.editable()) return;
-                if (checked) {
-                    int rgb = picker == null ? 0xFFFFFF : picker.color() & 0xFFFFFF;
-                    LightColorEditor.this.session.enableFilter(record.block(), rgb);
-                } else {
-                    LightColorEditor.this.session.maskFilter(record.block());
-                }
+        this.filterSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (refreshing || !record.editable()) return;
+            if (checked) {
+                int rgb = picker == null ? 0xFFFFFF : picker.color() & 0xFFFFFF;
+                LightColorEditor.this.session.enableFilter(record.block(), rgb);
+            } else {
+                LightColorEditor.this.session.maskFilter(record.block());
             }
         });
         filterRow.addView(this.filterSwitch, MuiControls.wrap());

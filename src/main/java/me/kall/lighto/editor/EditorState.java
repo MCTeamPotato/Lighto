@@ -1,11 +1,8 @@
 package me.kall.lighto.editor;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import me.kall.lighto.color.ColorLightColors;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.NotNull;
@@ -15,8 +12,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.file.StandardCopyOption;
 
 /**
  * Small, non-critical editor state that must survive a restart: the recently used colors.
@@ -28,20 +24,20 @@ public final class EditorState {
     private static final int MAX_RECENT = 16;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    private static List<Integer> recent = new ArrayList<>();
+    private static final IntList RECENT = new IntArrayList();
+
     private static boolean loaded;
 
-    private EditorState() {
-    }
+    private EditorState() {}
 
     /**
      * Returns the recently used colors, most recent first.
      *
      * @return an immutable copy
      */
-    public static synchronized @NotNull List<Integer> recentColors() {
+    public static synchronized @NotNull IntList recentColors() {
         ensureLoaded();
-        return List.copyOf(recent);
+        return new IntArrayList(RECENT);
     }
 
     /**
@@ -53,10 +49,10 @@ public final class EditorState {
         ensureLoaded();
 
         int rgb = argb & 0xFFFFFF;
-        recent.remove(Integer.valueOf(rgb));
-        recent.add(0, rgb);
-        while (recent.size() > MAX_RECENT) {
-            recent.remove(recent.size() - 1);
+        RECENT.removeInt(rgb);
+        RECENT.add(0, rgb);
+        while (RECENT.size() > MAX_RECENT) {
+            RECENT.removeInt(RECENT.size() - 1);
         }
         save();
     }
@@ -83,11 +79,10 @@ public final class EditorState {
             for (JsonElement color : colors) {
                 if (!color.isJsonPrimitive()) continue;
                 int rgb = ColorLightColors.parse(color.getAsString());
-                if (!recent.contains(rgb)) recent.add(rgb);
-                if (recent.size() >= MAX_RECENT) break;
+                if (!RECENT.contains(rgb)) RECENT.add(rgb);
+                if (RECENT.size() >= MAX_RECENT) break;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
     }
 
     private static void save() {
@@ -97,7 +92,7 @@ public final class EditorState {
             if (parent != null) Files.createDirectories(parent);
 
             JsonArray colors = new JsonArray();
-            for (int rgb : recent) colors.add(ColorLightColors.format(rgb));
+            for (int rgb : RECENT) colors.add(ColorLightColors.format(rgb));
 
             JsonObject root = new JsonObject();
             root.add("recent", colors);
@@ -106,8 +101,7 @@ public final class EditorState {
             try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
                 GSON.toJson(root, writer);
             }
-            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception ignored) {
-        }
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception ignored) {}
     }
 }

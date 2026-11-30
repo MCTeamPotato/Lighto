@@ -39,17 +39,7 @@ public final class EditHistory {
         void revert();
     }
 
-    private static final class Entry {
-        private final Command command;
-        private final @Nullable String mergeKey;
-        private long time;
-
-        private Entry(Command command, @Nullable String mergeKey, long time) {
-            this.command = command;
-            this.mergeKey = mergeKey;
-            this.time = time;
-        }
-    }
+    private record Entry(Command command, @Nullable String mergeKey, long time) {}
 
     private final Deque<Entry> undo = new ArrayDeque<>();
     private final Deque<Entry> redo = new ArrayDeque<>();

@@ -1,14 +1,9 @@
 package me.kall.lighto.color;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -23,12 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -42,6 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * "#minecraft:candles": "#ffb060"                           // whole tag
  * </pre>
  */
+@SuppressWarnings("LoggingSimilarMessage")
 public final class LightColorStore {
     private static final Logger LOGGER = LoggerFactory.getLogger("LightoColors");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -83,7 +74,6 @@ public final class LightColorStore {
     /**
      * Applies one JSON document onto a layer. Shared by the resource reload and the config file.
      */
-    @SuppressWarnings("deprecation")
     public static void readInto(@NotNull JsonObject json, @NotNull LightColorLayer layer) {
         readMap(json, "colors", layer, true);
         readMap(json, "filters", layer, false);
@@ -268,8 +258,7 @@ public final class LightColorStore {
     }
 
     private static @NotNull String idOf(@NotNull Block block) {
-        ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
-        return key == null ? "minecraft:air" : key.toString();
+        return ColorLightColors.idOf(block);
     }
 
     /**

@@ -296,11 +296,11 @@ public final class LightoClient {
      * are loading are served first, because they are the ones in front of the player; the repair
      * of what a column left behind only touches the sections that stay loaded.
      */
-    private static void drainWorldQueue(long budgetNanos) {
+    private static void drainWorldQueue() {
         ColorLightEngine engine = LightoClient.engine;
         if (engine == null) return;
 
-        long deadline = System.nanoTime() + budgetNanos;
+        long deadline = System.nanoTime() + LightoClient.WORLD_BUDGET_NANOS;
 
         do {
             long key;
@@ -341,7 +341,7 @@ public final class LightoClient {
         LightColorEditSession.tickActive();
         if (!LightoSettings.enabled) return;
 
-        drainWorldQueue(WORLD_BUDGET_NANOS);
+        drainWorldQueue();
         DynamicLights.drainDirty(LightoClient::enqueueDynamic);
         drainRefresh(REFRESH_BUDGET);
 

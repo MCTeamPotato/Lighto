@@ -1,15 +1,10 @@
 package me.kall.lighto.color;
 
-import it.unimi.dsi.fastutil.objects.Object2FloatMap;
-import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.*;
 import me.kall.lighto.editor.LightColorRecord;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -229,7 +224,7 @@ public final class LightColorTable {
         ObjectSet<Block> changed = changedBlocks(baseOnly, merged);
 
         List<LightColorRecord> records = new ArrayList<>();
-        for (Block block : BuiltInRegistries.BLOCK) {
+        for (Block block : ForgeRegistries.BLOCKS.getValues()) {
             LightColorRecord record = build(block, merged, baseOnly, changed, userLayer);
             if (record.emission() > 0 || record.hasEmitter() || record.hasFilter()
                     || record.emitterMasked() || record.filterMasked()
