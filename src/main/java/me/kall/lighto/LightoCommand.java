@@ -41,6 +41,8 @@ public final class LightoCommand {
                                     + " strength=" + LightoSettings.strength
                                     + " sections=" + LightoClient.activeSections()
                                     + " rebuilds=" + LightoClient.rebuildQueueSize()
+                                    + " scans=" + LightoClient.pendingScans()
+                                    + " repairs=" + LightoClient.pendingRepairs()
                                     + " dynamic=" + LightoClient.dynamicLights()), false);
                     return 1;
                 }))

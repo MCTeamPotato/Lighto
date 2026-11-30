@@ -2,6 +2,7 @@ package me.kall.lighto.mixin.cheaplighting;
 
 import com.misanthropy.cheaplighting.CheapLighting;
 import com.misanthropy.cheaplighting.DynamicLightSource;
+import me.kall.lighto.LightoSettings;
 import me.kall.lighto.color.ColorLightColors;
 import me.kall.lighto.compat.DynamicLights;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -26,6 +27,11 @@ public abstract class CheapLightingMixin {
 
     @Inject(method = "updateAll", at = @At(value = "FIELD", target = "Lcom/misanthropy/cheaplighting/CheapLighting;lastUpdateCount:I", opcode = Opcodes.PUTFIELD, ordinal = 0))
     private void lighto$captureLightColors(LevelRenderer renderer, CallbackInfo callback) {
+        if (!LightoSettings.enabled) {
+            DynamicLights.reset();
+            return;
+        }
+
         DynamicLightSource[] sources = this.lightSourcesView;
         if (sources == null || sources.length == 0) {
             DynamicLights.clear();

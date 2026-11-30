@@ -11,11 +11,14 @@ public final class LightoSettings {
     private LightoSettings() {}
 
     public static void refresh() {
+        boolean wasEnabled = enabled;
         enabled = LightoConfig.ENABLED.get();
         strength = LightoConfig.STRENGTH.get().floatValue();
         skyInfluence = LightoConfig.SKY_INFLUENCE.get().floatValue();
         tintEntities = LightoConfig.TINT_ENTITIES.get();
         tintParticles = LightoConfig.TINT_PARTICLES.get();
         rebuildsPerTick = LightoConfig.REBUILDS_PER_TICK.get();
+
+        if (wasEnabled != enabled) LightoClient.onEnabledChanged(enabled);
     }
 }

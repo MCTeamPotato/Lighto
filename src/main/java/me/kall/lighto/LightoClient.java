@@ -4,6 +4,8 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import me.kall.lighto.color.ColorChunk;
 import me.kall.lighto.color.ColorLightColors;
 import me.kall.lighto.color.ColorLightEngine;
 import me.kall.lighto.color.ColorStorage;
@@ -18,6 +20,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +44,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -54,6 +58,16 @@ public final class LightoClient {
 
     private static final LongOpenHashSet PENDING_CHROMA = new LongOpenHashSet();
     private static final LongOpenHashSet PENDING_PREV = new LongOpenHashSet();
+
+    /** Columns waiting to be scanned, and the chunk each queued key belongs to. */
+    private static final LongArrayFIFOQueue SCAN_QUEUE = new LongArrayFIFOQueue();
+    private static final LongOpenHashSet QUEUED_SCANS = new LongOpenHashSet();
+    private static final Long2ObjectOpenHashMap<LevelChunk> PENDING_SCANS = new Long2ObjectOpenHashMap<>();
+
+    /** Sections left over by a column that unloaded; their neighbours still hold its light. */
+    private static final LongArrayFIFOQueue REPAIR_QUEUE = new LongArrayFIFOQueue();
+
+    private static final long WORLD_BUDGET_NANOS = 4_000_000L;
 
     /**
      * Positions waiting for a localized recompute. One set plus one FIFO keeps the "a newer request
@@ -109,6 +123,14 @@ public final class LightoClient {
         return REBUILDS.size();
     }
 
+    public static int pendingScans() {
+        return SCAN_QUEUE.size();
+    }
+
+    public static int pendingRepairs() {
+        return REPAIR_QUEUE.size();
+    }
+
     /**
      * @return how many dynamic light sources Lighto currently mirrors from CheapLighting
      */
@@ -135,6 +157,7 @@ public final class LightoClient {
         PENDING_PREV.clear();
         DynamicLights.reset();
         resetRefresh();
+        resetWorldQueue();
         LightColorEditSession.closeActive();
     }
 
@@ -149,7 +172,57 @@ public final class LightoClient {
             PENDING_CHROMA.clear();
             PENDING_PREV.clear();
             DynamicLights.reset();
+            resetWorldQueue();
         }
+    }
+
+    /**
+     * Applies an enable/disable transition.
+     *
+     * <p>Terrain chroma is baked into the vertex colors when a mesh is built, so every section
+     * that still holds a tint has to be built again when the feature is turned off — clearing the
+     * storage alone would leave the old colors on screen until something else touched those
+     * sections. Turning it back on collects the data from the chunks that are loaded right now,
+     * because nothing was gathered while it was off.
+     *
+     * @param enabled the new state, already written to {@link LightoSettings#enabled}
+     */
+    public static void onEnabledChanged(boolean enabled) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft != null && !minecraft.isSameThread()) {
+            minecraft.execute(() -> applyEnabled(enabled));
+            return;
+        }
+        applyEnabled(enabled);
+    }
+
+    private static void applyEnabled(boolean enabled) {
+        ColorLightEngine current = engine;
+        if (current == null) {
+            ColorStorage.clear();
+            return;
+        }
+
+        if (enabled) {
+            rescan();
+            return;
+        }
+
+        for (Map.Entry<Long, ColorChunk> entry : ColorStorage.entries()) {
+            MeshInvalidator.invalidate(entry.getKey());
+        }
+
+        // Dynamic light tint is baked in the same way, and the snapshot is the only record of
+        // where it landed: clear() queues exactly those sections instead of dropping them.
+        DynamicLights.clear();
+        DynamicLights.drainDirty(MeshInvalidator::invalidate);
+
+        REBUILDS.clear();
+        PENDING.clear();
+        PENDING_CHROMA.clear();
+        PENDING_PREV.clear();
+        resetWorldQueue();
+        current.clear();
     }
 
     /**
@@ -161,17 +234,21 @@ public final class LightoClient {
     public static void onTagsUpdated(TagsUpdatedEvent event) {
         LightColorStore.invalidateTags();
         LightColorTable.republish();
-        if (engine != null && ColorStorage.size() > 0) rescan();
+        if (LightoSettings.enabled && engine != null && ColorStorage.size() > 0) rescan();
     }
 
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!LightoSettings.enabled) return;
+
         ColorLightEngine engine = LightoClient.engine;
         if (engine == null || event.getLevel() != engine.level() || !(event.getChunk() instanceof LevelChunk chunk)) return;
 
         WORLD_VERSION.incrementAndGet();
-        scanChunk(engine, chunk);
-        markChanged(engine.takeChanged());
+
+        long key = chunk.getPos().toLong();
+        PENDING_SCANS.put(key, chunk);
+        if (QUEUED_SCANS.add(key)) SCAN_QUEUE.enqueue(key);
     }
 
     private static void scanChunk(@NotNull ColorLightEngine engine, @NotNull LevelChunk chunk) {
@@ -200,9 +277,58 @@ public final class LightoClient {
         Level level = engine.level();
         ChunkPos pos = event.getChunk().getPos();
 
-        for (int sectionY = level.getMinSection(); sectionY < level.getMaxSection(); sectionY++) {
-            engine.onSectionUnloaded(pos.x, sectionY, pos.z);
-        }
+        // The column's own data has to go right away: a section that is gone must not tint
+        // anything. The waves that clean the sections around it walk whole lit volumes, so they
+        // are only queued here and drained on the tick.
+        long key = pos.toLong();
+        PENDING_SCANS.remove(key);
+        QUEUED_SCANS.remove(key);
+
+        engine.onColumnUnloaded(pos.x, level.getMinSection(), level.getMaxSection(), pos.z, REPAIR_QUEUE::enqueue);
+    }
+
+    /**
+     * Runs queued world work — chunk scans and unload repairs — for at most {@link #WORLD_BUDGET_NANOS}.
+     *
+     * <p>Both jobs walk the light volume of whole sections, and a lava sea makes that volume big:
+     * a single chunk crossing could cost 10-20 ms and showed up as a frame spike every time the
+     * player moved. Spread over ticks the same work costs a fraction of a frame each. Columns that
+     * are loading are served first, because they are the ones in front of the player; the repair
+     * of what a column left behind only touches the sections that stay loaded.
+     */
+    private static void drainWorldQueue(long budgetNanos) {
+        ColorLightEngine engine = LightoClient.engine;
+        if (engine == null) return;
+
+        long deadline = System.nanoTime() + budgetNanos;
+
+        do {
+            long key;
+
+            if (!SCAN_QUEUE.isEmpty()) {
+                key = SCAN_QUEUE.dequeueLong();
+                if (!QUEUED_SCANS.remove(key)) continue;
+
+                LevelChunk chunk = PENDING_SCANS.remove(key);
+                if (chunk == null) continue;
+
+                scanChunk(engine, chunk);
+            } else if (!REPAIR_QUEUE.isEmpty()) {
+                key = REPAIR_QUEUE.dequeueLong();
+                engine.repairSection(SectionPos.x(key), SectionPos.y(key), SectionPos.z(key));
+            } else {
+                return;
+            }
+
+            markChanged(engine.takeChanged());
+        } while (System.nanoTime() < deadline);
+    }
+
+    private static void resetWorldQueue() {
+        SCAN_QUEUE.clear();
+        QUEUED_SCANS.clear();
+        PENDING_SCANS.clear();
+        REPAIR_QUEUE.clear();
     }
 
     @SubscribeEvent
@@ -213,6 +339,9 @@ public final class LightoClient {
         if (engine == null) return;
 
         LightColorEditSession.tickActive();
+        if (!LightoSettings.enabled) return;
+
+        drainWorldQueue(WORLD_BUDGET_NANOS);
         DynamicLights.drainDirty(LightoClient::enqueueDynamic);
         drainRefresh(REFRESH_BUDGET);
 
@@ -254,6 +383,8 @@ public final class LightoClient {
     }
 
     public static void onBlockChanged(BlockPos pos, BlockState oldState, BlockState newState) {
+        if (!LightoSettings.enabled) return;
+
         ColorLightEngine engine = LightoClient.engine;
         if (engine == null || oldState == newState) return;
 
@@ -349,7 +480,7 @@ public final class LightoClient {
 
         ColorLightEngine engine = LightoClient.engine;
         Minecraft minecraft = Minecraft.getInstance();
-        if (engine == null || minecraft.level == null) return 0;
+        if (engine == null || minecraft.level == null || !LightoSettings.enabled) return 0;
 
         Set<Block> targets = Set.copyOf(blocks);
 
@@ -488,11 +619,12 @@ public final class LightoClient {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
 
-        if (engine == null || level == null) return 0;
+        if (engine == null || level == null || !LightoSettings.enabled) return 0;
 
         engine.clear();
         REBUILDS.clear();
         PENDING.clear();
+        resetWorldQueue();
 
         int radius = Math.min(minecraft.options.renderDistance().get(), 32);
         int centerX = minecraft.player == null ? 0 : minecraft.player.chunkPosition().x;

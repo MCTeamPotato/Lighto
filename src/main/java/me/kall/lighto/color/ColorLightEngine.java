@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongCollection;
+import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -41,8 +42,14 @@ public final class ColorLightEngine {
      * channel came from, so it zeroes a channel whenever it is dimmer than the removed source —
      * including channels another emitter still supplies. Every emitter inside the wave has to be
      * seeded again afterwards or its own colour stays lost.
+     *
+     * <p>A list, not a set: a chunk unload can push tens of thousands of cells through here, and
+     * {@code LongOpenHashSet} pays for its peak capacity on every {@code clear()} and every
+     * iteration even after the wave has shrunk. The cells of one wave are unique anyway (a wave
+     * zeroes a channel once), and {@link #seed} merges instead of overwriting, so a repeat would
+     * only cost a re-read, never a wrong level.
      */
-    private final LongOpenHashSet decreased = new LongOpenHashSet();
+    private final LongArrayList decreased = new LongArrayList();
     private final LongArrayList scratch = new LongArrayList(1);
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
@@ -64,16 +71,48 @@ public final class ColorLightEngine {
         this.processIncrease();
     }
 
-    public void onSectionUnloaded(int sectionX, int sectionY, int sectionZ) {
-        long key = SectionPos.asLong(sectionX, sectionY, sectionZ);
-        if (ColorStorage.get(key) == null) return;
+    /**
+     * Unloads every section of one chunk column and hands the sections that need a cleanup to the
+     * caller.
+     *
+     * <p>The column leaves the storage right away — a section that is gone must not tint anything
+     * — and its sections are dropped together, so a wave between two of them would only rewrite
+     * cells that are about to be thrown away while still crawling through the whole lit volume of
+     * the column. With the whole column gone those faces are no-ops, and a wave that does matter
+     * stops at the border where the section that stays loaded begins.
+     *
+     * @param sectionX the chunk's section x
+     * @param minY     the lowest section index of the level
+     * @param maxY     the highest section index of the level, exclusive
+     * @param sectionZ the chunk's section z
+     * @param repairs  receives the key of every dropped section that has neighbours to clean;
+     *                 the caller decides when the waves run
+     */
+    public void onColumnUnloaded(int sectionX, int minY, int maxY, int sectionZ, @NotNull LongConsumer repairs) {
+        for (int sectionY = minY; sectionY < maxY; sectionY++) {
+            long key = SectionPos.asLong(sectionX, sectionY, sectionZ);
+            if (ColorStorage.get(key) == null) continue;
 
-        ColorStorage.remove(key);
-        if (this.cachedKey == key) {
-            this.cachedKey = Long.MIN_VALUE;
-            this.cachedChunk = null;
+            ColorStorage.remove(key);
+            if (this.cachedKey == key) {
+                this.cachedKey = Long.MIN_VALUE;
+                this.cachedChunk = null;
+            }
+
+            this.dirtySections.add(key);
+            repairs.accept(key);
         }
+    }
 
+    /**
+     * Cleans up after one section that has already left the storage: zeroes what it had pushed
+     * into the sections around it, then grows the light back from the emitters still there.
+     *
+     * @param sectionX the dropped section's x
+     * @param sectionY the dropped section's y
+     * @param sectionZ the dropped section's z
+     */
+    public void repairSection(int sectionX, int sectionY, int sectionZ) {
         for (Direction dir : DIRECTIONS) {
             int nx = sectionX + dir.getStepX();
             int ny = sectionY + dir.getStepY();
@@ -95,8 +134,6 @@ public final class ColorLightEngine {
             this.reseedEmitters(this.decreased);
             this.processIncrease();
         }
-
-        this.dirtySections.add(key);
     }
 
     public void onBlockChanged(int x, int y, int z) {

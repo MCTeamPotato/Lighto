@@ -71,8 +71,8 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 | 钩子 | 线程 | 触发频率 | 量级 |
 |---|---|---|---|
 | `ClientLevel#setBlocksDirty` → `onBlockChanged` | 主 | 每次方块状态变化（且渲染相关字段变化时） | 10 ns ~ 0.7 ms |
-| `ChunkEvent.Load` → `scanChunk` | 主 | 每个区块进入视图 | 12 µs ~ 7 ms |
-| `ChunkEvent.Unload` → `onSectionUnloaded` | 主 | 每个区块离开视图 | ≤ 0.2 ms |
+| `ChunkEvent.Load` → 队列 → `scanChunk`（tick 内预算执行） | 主 | 每个区块进入视图 | 12 µs ~ 7 ms，单 tick ≤ 4 ms |
+| `ChunkEvent.Unload` → 列丢弃（立即）+ 队列 → `repairSection`（tick 内预算执行） | 主 | 每个区块离开视图 | 立即部分 < 0.1 ms；修复 0.2~20 ms，单 tick ≤ 4 ms |
 | `LightColorEditSession` / `/lighto refresh` → `refreshBlocks` | 主 | 改色时，扫描节流 100 ms | 1 ~ 160 ms |
 | `ClientTickEvent` → `drainRefresh` + rebuild 队列 | 主 | 每 tick | 0 ~ 十几 ms |
 | Embeddium 网格构建 | 工作 | 每个被标脏的 section | 每 quad 58 ns 额外 |
@@ -275,6 +275,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 | 1 | 扫描缓存改由「世界版本号」驱动：只有**被扫描的目标方块**发生增删、区块加载/卸载、世界重置才失效，另留 5 s 兜底超时 | 拖动色轮时的扫描从 10 次/秒降到 1 次/拖动。800 个命中 section 的场景：25% 主线程占用 → 一次 25 ms |
 | 2 | 传播波融合 section 查找：`processIncrease` / `processDecrease` 每个邻居只解析一次 section，meta 和 level 都从同一个引用读 | 单灯 increase 264 → 220 µs（**−17%**）；decrease 411 → 383 µs（**−7%**）；见 6.4 的等价性验证 |
 | 3 | `LightColorStore.tagBlocks` 加标签展开缓存，tag 重绑和资源重载时失效 | 每次 `merge()` 少 N 次 `ArrayList` 分配与 HolderSet 遍历；编辑器每次编辑省一次 tag 展开 |
+| 4 | 区块加载扫描 / 卸载修复改为入队 + 每 tick 4 ms 预算（加载优先），列整列失效后再清理邻居 | 实机下界跑路：`onChunkLoad` + `onChunkUnload` 3.2 s / 23.5 s → `drainWorldQueue` 80 ms / 3.4 s；单帧 70 ms 尖刺消失 |
 
 ### 6.2 待办
 
@@ -312,7 +313,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 - **Tag 展开**：只在 `publish()` 时发生。
 - **配置读取**：`LightoSettings` 是 volatile 字段，`refresh()` 只在配置加载/变更时调用。
 - **JSON 读写**：编辑后 1 s 防抖 + 退出时 flush，1–3 ms。
-- **`ChunkEvent.Unload`**：每 section ≤ 6 面 × 256 格，实测推算 ≤ 30 µs/section，只在离开视野时发生。
+- **`ChunkEvent.Unload`**：列数据立即丢弃（24 次哈希删除），邻居清理入队、按 tick 预算执行；只在离开视野时发生。
 
 ---
 

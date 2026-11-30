@@ -466,7 +466,7 @@ me.kall.lighto
 
 ## 11. 实现状态（2026-11-28）
 
-P0–P3 已落地并通过 `gradlew build`，产物 `build/libs/lighto-1.20.1-1.0.0.jar`。
+P0–P3 已落地并通过 `gradlew build`，产物 `build/libs/lighto-1.20.1-1.0.1.jar`。
 
 | 阶段 | 状态 | 落地方式 |
 |---|---|---|
