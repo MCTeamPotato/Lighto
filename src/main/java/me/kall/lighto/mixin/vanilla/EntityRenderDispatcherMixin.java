@@ -26,7 +26,8 @@ public abstract class EntityRenderDispatcherMixin {
             return;
         }
 
-        ChromaContext.pushEntity(ChromaSampler.at(entity.level(), x, y, z));
+        // x/y/z are camera relative; sample the entity itself instead.
+        ChromaContext.pushEntity(ChromaSampler.at(entity, partial));
     }
 
     @Inject(method = "render", at = @At("RETURN"))

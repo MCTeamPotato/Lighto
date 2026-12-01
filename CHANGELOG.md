@@ -1,3 +1,9 @@
+# 1.0.2
+
+### Fixed
+
+- **Entities were tinted from the wrong position.** `EntityRenderDispatcher#render` receives coordinates relative to the camera, and the entity tint was sampling the light color with those coordinates as if they were world coordinates. In practice the tint was read from the blocks around the world origin at `entityPos - cameraPos`, so it changed with the camera angle and painted players, mobs and their capes with whatever color the world origin happened to be lit with (a green hue in a lush cave or under a green light). The tint is now sampled at `Entity#getLightProbePosition`, the same cell the entity model takes its vanilla light from, so it follows the entity and matches the light it is rendered with.
+
 # 1.0.1
 
 Performance and correctness pass on the colored light data layer. No API, config or resource-pack changes.
