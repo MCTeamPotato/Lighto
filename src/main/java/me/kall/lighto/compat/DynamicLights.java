@@ -2,6 +2,7 @@ package me.kall.lighto.compat;
 
 import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import me.kall.lighto.color.ColorChunk;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
@@ -132,7 +133,7 @@ public final class DynamicLights {
     }
 
     /**
-     * 把动态光源的色度混进静态色度。返回 0..15 的 4bit 打包值。
+     * 把动态光源的色度混进静态色度。返回 0..31 的 5bit 打包值。
      */
     public static int sample(double x, double y, double z, int packed) {
         Snapshot current = snapshot;
@@ -163,11 +164,12 @@ public final class DynamicLights {
             return packed;
         }
 
-        int dynamicLevel = Math.min(15, Math.round(best));
+        // CheapLighting 的 level 是 0..15；按和静态场相同的 STEP 映射，保持传播距离一致。
+        int dynamicLevel = Math.min(ColorChunk.CHANNEL_MAX, Math.round(best * ColorChunk.STEP));
 
-        int staticR = packed & 15;
-        int staticG = packed >> 4 & 15;
-        int staticB = packed >> 8 & 15;
+        int staticR = ColorChunk.red(packed);
+        int staticG = ColorChunk.green(packed);
+        int staticB = ColorChunk.blue(packed);
         int staticMax = Math.max(staticR, Math.max(staticG, staticB));
 
         int dynamicR = (bestColor >> 16 & 0xFF) * dynamicLevel / 255;
@@ -175,19 +177,19 @@ public final class DynamicLights {
         int dynamicB = (bestColor & 0xFF) * dynamicLevel / 255;
 
         if (staticMax == 0) {
-            return dynamicR | dynamicG << 4 | dynamicB << 8;
+            return ColorChunk.pack(dynamicR, dynamicG, dynamicB);
         }
 
         // 两边都非零时按强度加权，避免色相被任意一方直接吃掉
-        float staticWeight = staticMax / 15.0F;
-        float dynamicWeight = dynamicLevel / 15.0F;
+        float staticWeight = staticMax / (float) ColorChunk.CHANNEL_MAX;
+        float dynamicWeight = dynamicLevel / (float) ColorChunk.CHANNEL_MAX;
         float inverse = 1.0F / (staticWeight + dynamicWeight);
 
         int r = Math.round((staticR * staticWeight + dynamicR * dynamicWeight) * inverse);
         int g = Math.round((staticG * staticWeight + dynamicG * dynamicWeight) * inverse);
         int b = Math.round((staticB * staticWeight + dynamicB * dynamicWeight) * inverse);
 
-        return r | g << 4 | b << 8;
+        return ColorChunk.pack(r, g, b);
     }
 
     private record Snapshot(double[] xs, double[] ys, double[] zs, float[] levels, int[] colors, int count) {

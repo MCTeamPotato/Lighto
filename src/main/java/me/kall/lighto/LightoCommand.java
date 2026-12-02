@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import me.kall.lighto.color.ColorLightColors;
 import me.kall.lighto.color.ColorStorage;
 import me.kall.lighto.color.LightColorLayer;
+import me.kall.lighto.color.LightColorPresets;
 import me.kall.lighto.color.LightColorStore;
 import me.kall.lighto.color.LightColorTable;
 import me.kall.lighto.editor.LightColorEditSession;
@@ -27,6 +28,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Files;
 import java.util.Set;
 
 public final class LightoCommand {
@@ -84,6 +86,16 @@ public final class LightoCommand {
                             "lighto.command.refresh", changed.size(), positions).withStyle(ChatFormatting.GRAY), false);
                     return 1;
                 }))
+                .then(Commands.literal("preset")
+                        .then(Commands.literal("list").executes(context -> {
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                    "[Lighto] presets: " + String.join(", ", LightColorPresets.list())), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("apply")
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .executes(LightoCommand::presetApply)))
+                        .then(Commands.literal("reset").executes(LightoCommand::presetReset)))
                 .then(Commands.literal("verify")
                         .executes(context -> verify(context.getSource(), 16))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 32))
@@ -152,6 +164,36 @@ public final class LightoCommand {
                     }
                     return 1;
                 })));
+    }
+
+    private static int presetApply(@NotNull CommandContext<CommandSourceStack> context) {
+        String name = StringArgumentType.getString(context, "name");
+        LightColorLayer preset = LightColorPresets.read(name);
+        if (preset == null) {
+            context.getSource().sendFailure(Component.literal(
+                    "[Lighto] unknown preset: " + name).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        LightColorStore.write(LightColorStore.backupPath(), LightColorTable.user());
+        LightColorEditSession.open().replaceUser(preset, true);
+        context.getSource().sendSuccess(() -> Component.literal(
+                "[Lighto] applied preset " + name).withStyle(ChatFormatting.GRAY), false);
+        return 1;
+    }
+
+    private static int presetReset(@NotNull CommandContext<CommandSourceStack> context) {
+        if (!Files.isRegularFile(LightColorStore.backupPath())) {
+            context.getSource().sendFailure(Component.literal(
+                    "[Lighto] no preset backup to restore").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        LightColorLayer backup = LightColorStore.read(LightColorStore.backupPath());
+        LightColorEditSession.open().replaceUser(backup, true);
+        context.getSource().sendSuccess(() -> Component.literal(
+                "[Lighto] restored the table from the preset backup").withStyle(ChatFormatting.GRAY), false);
+        return 1;
     }
 
     private static int editSet(@NotNull CommandContext<CommandSourceStack> context, float spread) {

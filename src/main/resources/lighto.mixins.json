@@ -15,6 +15,7 @@
     "vanilla.ClientChunkCacheMixin",
     "vanilla.ClientLevelMixin",
     "vanilla.EntityRenderDispatcherMixin",
+    "vanilla.LiquidBlockRendererMixin",
     "vanilla.ModelBlockRendererMixin",
     "vanilla.ParticleEngineMixin"
   ],

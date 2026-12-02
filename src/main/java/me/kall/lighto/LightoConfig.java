@@ -11,6 +11,7 @@ public final class LightoConfig {
     public static final ForgeConfigSpec.DoubleValue SKY_INFLUENCE;
     public static final ForgeConfigSpec.BooleanValue TINT_ENTITIES;
     public static final ForgeConfigSpec.BooleanValue TINT_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue TINT_SHADOW_PASS;
     public static final ForgeConfigSpec.IntValue REBUILDS_PER_TICK;
 
     private static volatile ModConfig config;
@@ -24,6 +25,7 @@ public final class LightoConfig {
         SKY_INFLUENCE = builder.comment("How much sky light dilutes the tint. 1.0 = physical mixing (colored lamps look washed out", "in daylight), 0.0 = any block light fully tints even under open sky.").defineInRange("sky_influence", 1.0D, 0.0D, 1.0D);
         TINT_ENTITIES = builder.define("tint_entities", true);
         TINT_PARTICLES = builder.define("tint_particles", true);
+        TINT_SHADOW_PASS = builder.comment("Tint entities in an Iris/Oculus shadow pass too. Turn this off to keep", "shadows neutral while the lit scene stays colored. Default true preserves prior behavior.").define("tint_shadow_pass", true);
         REBUILDS_PER_TICK = builder.defineInRange("rebuilds_per_tick", 32, 1, 512);
         builder.pop();
 

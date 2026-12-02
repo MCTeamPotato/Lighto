@@ -247,15 +247,15 @@ public final class ColorLightEngine {
      *
      * <p>The spread multiplies the color as a whole and the result is clamped as a whole, at the
      * brightest channel. Scaling the channels one by one would let the dim channels keep climbing
-     * after the bright one has already hit 15, so raising the spread turned a warm color white
-     * instead of making it travel further — glowstone at 2.0 came out pure white.
+     * after the bright one has already hit the maximum, so raising the spread turned a warm color
+     * white instead of making it travel further — glowstone at 2.0 came out pure white.
      *
      * <p>Shared with the editor's falloff preview so the preview cannot drift from the engine.
      *
      * @param emission   the vanilla light emission
      * @param rgb        the hue
      * @param brightness the spread multiplier
-     * @return the 12-bit seed level, {@code 0} when nothing would be seeded
+     * @return the 15-bit seed level, {@code 0} when nothing would be seeded
      */
     public static int seedRgb(int emission, int rgb, float brightness) {
         int r = rgb >> 16 & 0xFF;
@@ -265,20 +265,23 @@ public final class ColorLightEngine {
         if (max == 0) return 0;
 
         // The brightest channel decides how far the color reaches; the others follow the hue.
-        int top = Math.min(15, Math.round(emission * max / 255.0F * brightness));
+        int top = Math.min(ColorChunk.CHANNEL_MAX, Math.round(emission * max / 255.0F * brightness * ColorChunk.STEP));
         if (top <= 0) return 0;
 
-        return Math.round(top * r / (float) max) | Math.round(top * g / (float) max) << 4 | Math.round(top * b / (float) max) << 8;
+        return ColorChunk.pack(Math.round(top * r / (float) max), Math.round(top * g / (float) max), Math.round(top * b / (float) max));
     }
 
     private void seed(int x, int y, int z, int emission, int rgb, float brightness) {
         int seed = seedRgb(emission, rgb, brightness);
-        int r = seed & 15;
-        int g = seed >> 4 & 15;
-        int b = seed >> 8 & 15;
+        int r = ColorChunk.red(seed);
+        int g = ColorChunk.green(seed);
+        int b = ColorChunk.blue(seed);
 
         int current = this.getPacked(x, y, z);
-        int merged = Math.max(current & 15, r) | Math.max(current >> 4 & 15, g) << 4 | Math.max(current >> 8 & 15, b) << 8;
+        int merged = ColorChunk.pack(
+                Math.max(ColorChunk.red(current), r),
+                Math.max(ColorChunk.green(current), g),
+                Math.max(ColorChunk.blue(current), b));
 
         if (merged != current) {
             this.setPacked(x, y, z, merged);
@@ -301,7 +304,7 @@ public final class ColorLightEngine {
      * @param g      incoming green level
      * @param b      incoming blue level
      * @param filter the filter hue, or {@code -1} when the cell is not a filter
-     * @return the tinted 12-bit level, or {@code -1} when the filter leaves the light alone
+     * @return the tinted 15-bit level, or {@code -1} when the filter leaves the light alone
      */
     private static int tint(int r, int g, int b, int filter) {
         if (filter < 0) return -1;
@@ -334,9 +337,9 @@ public final class ColorLightEngine {
         int top = Math.max(nr, Math.max(ng, nb));
         if (top == 0) return -1;
 
-        // Rescaled to the level the light arrived with, not to 15: a glass wall must not reset the
-        // propagation distance of the light passing through it.
-        return nr * max / top | ng * max / top << 4 | nb * max / top << 8;
+        // Rescaled to the level the light arrived with, not to the channel maximum: a glass wall
+        // must not reset the propagation distance of the light passing through it.
+        return ColorChunk.pack(nr * max / top, ng * max / top, nb * max / top);
     }
 
     private void processIncrease() {
@@ -366,10 +369,10 @@ public final class ColorLightEngine {
                 int lightBlock = meta & 15;
                 if (lightBlock == 15) continue;
 
-                int base = Math.max(1, lightBlock);
-                int r = (packed & 15) - base;
-                int g = (packed >> 4 & 15) - base;
-                int b = (packed >> 8 & 15) - base;
+                int base = Math.max(ColorChunk.STEP, lightBlock * ColorChunk.STEP);
+                int r = ColorChunk.red(packed) - base;
+                int g = ColorChunk.green(packed) - base;
+                int b = ColorChunk.blue(packed) - base;
 
                 if (r <= 0 && g <= 0 && b <= 0) continue;
 
@@ -377,14 +380,17 @@ public final class ColorLightEngine {
                     BlockState state = this.level.getBlockState(this.cursor.set(nx, ny, nz));
                     int tinted = tint(r, g, b, ColorLightColors.filterColor(state.getBlock()));
                     if (tinted >= 0) {
-                        r = tinted & 15;
-                        g = tinted >> 4 & 15;
-                        b = tinted >> 8 & 15;
+                        r = ColorChunk.red(tinted);
+                        g = ColorChunk.green(tinted);
+                        b = ColorChunk.blue(tinted);
                     }
                 }
 
-                int current = chunk == null ? 0 : chunk.levels[index] & 0xFFF;
-                int merged = Math.max(current & 15, Math.max(r, 0)) | Math.max(current >> 4 & 15, Math.max(g, 0)) << 4 | Math.max(current >> 8 & 15, Math.max(b, 0)) << 8;
+                int current = chunk == null ? 0 : chunk.levels[index] & ColorChunk.PACKED_MASK;
+                int merged = ColorChunk.pack(
+                        Math.max(ColorChunk.red(current), Math.max(r, 0)),
+                        Math.max(ColorChunk.green(current), Math.max(g, 0)),
+                        Math.max(ColorChunk.blue(current), Math.max(b, 0)));
 
                 if (merged != current) {
                     if (chunk == null) this.setPacked(nx, ny, nz, merged);
@@ -414,29 +420,29 @@ public final class ColorLightEngine {
                 if (chunk == null) continue;
 
                 int index = ColorChunk.index(nx, ny, nz);
-                int current = chunk.levels[index] & 0xFFF;
+                int current = chunk.levels[index] & ColorChunk.PACKED_MASK;
                 if (current == 0) continue;
 
-                int r = current & 15;
-                int g = current >> 4 & 15;
-                int b = current >> 8 & 15;
+                int r = ColorChunk.red(current);
+                int g = ColorChunk.green(current);
+                int b = ColorChunk.blue(current);
                 boolean removed = false;
 
-                if (r != 0 && r < (old & 15)) {
+                if (r != 0 && r < ColorChunk.red(old)) {
                     r = 0;
                     removed = true;
                 }
-                if (g != 0 && g < (old >> 4 & 15)) {
+                if (g != 0 && g < ColorChunk.green(old)) {
                     g = 0;
                     removed = true;
                 }
-                if (b != 0 && b < (old >> 8 & 15)) {
+                if (b != 0 && b < ColorChunk.blue(old)) {
                     b = 0;
                     removed = true;
                 }
 
                 if (removed) {
-                    this.setPacked(chunk, sectionKey, index, r | g << 4 | b << 8);
+                    this.setPacked(chunk, sectionKey, index, ColorChunk.pack(r, g, b));
                     this.decreased.add(BlockPos.asLong(nx, ny, nz));
                     this.decreases.enqueue(BlockPos.asLong(nx, ny, nz));
                     this.decreaseLevels.enqueue(current);
@@ -482,7 +488,7 @@ public final class ColorLightEngine {
 
     private int getPacked(int x, int y, int z) {
         ColorChunk chunk = this.chunk(SectionPos.asLong(x >> 4, y >> 4, z >> 4));
-        return chunk == null ? 0 : chunk.levels[ColorChunk.index(x, y, z)] & 0xFFF;
+        return chunk == null ? 0 : chunk.levels[ColorChunk.index(x, y, z)] & ColorChunk.PACKED_MASK;
     }
 
     private void setPacked(int x, int y, int z, int packed) {
@@ -510,7 +516,7 @@ public final class ColorLightEngine {
      * @param packed     the new 12-bit level
      */
     private void setPacked(@NotNull ColorChunk chunk, long sectionKey, int index, int packed) {
-        int previous = chunk.levels[index] & 0xFFF;
+        int previous = chunk.levels[index] & ColorChunk.PACKED_MASK;
         if (previous == packed) return;
 
         if (previous == 0) {

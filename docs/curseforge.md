@@ -92,9 +92,9 @@ Colors are baked into the chunk mesh when it's built, so **the per-frame cost of
 ## Known limitations
 
 - **Additive light, not subtractive.** Two lights in the same spot take the brightest value per channel: red + green = yellow, cyan + red = white. That's how block light has always worked in Minecraft, and it's what makes glass filters read correctly.
-- **4 bits per channel** (16 steps) — the same resolution vanilla block light has, so gradients look native, not banded.
-- **Without Emberbium, fluid surfaces aren't tinted** (vanilla's liquid renderer isn't hooked). Blocks, items and entities are fine.
-- **Shader shadow passes** also receive the tint, so shadows can look slightly colored. Consider it a feature until further notice.
+- **5 bits per channel** (32 steps) — twice the gradient resolution of vanilla block light, with the same 15-block reach.
+- **Fluid surfaces** are tinted on both paths: Emberbium has its own renderer hook, and vanilla's `LiquidBlockRenderer` is hooked too.
+- **Shader shadow passes** receive the tint by default, so shadows can look slightly colored. Set `tint_shadow_pass = false` in the client config to keep them neutral.
 
 ## Requirements
 

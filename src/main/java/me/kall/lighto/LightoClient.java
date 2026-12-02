@@ -2,6 +2,7 @@ package me.kall.lighto;
 
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongComparator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -90,7 +91,16 @@ public final class LightoClient {
     private static final Object REFRESH_LOCK = new Object();
 
     private static final long REFRESH_SCAN_TTL_MS = 5000L;
-    private static final int REFRESH_BUDGET = 4096;
+
+    /**
+     * Time, not position count, is what the frame actually pays. A batch is kept deliberately
+     * small and grows only when the previous one was cheap, so a wall of dense lights cannot turn
+     * one tick into a 100 ms freeze.
+     */
+    private static final long REFRESH_BUDGET_NANOS = 2_000_000L;
+    private static final int REFRESH_BATCH_MIN = 8;
+    private static final int REFRESH_BATCH_MAX = 512;
+    private static int refreshBatchSize = 32;
 
     private static volatile Set<Block> scannedBlocks = Set.of();
     private static long scannedAt;
@@ -343,7 +353,7 @@ public final class LightoClient {
 
         drainWorldQueue();
         DynamicLights.drainDirty(LightoClient::enqueueDynamic);
-        drainRefresh(REFRESH_BUDGET);
+        drainRefresh(REFRESH_BUDGET_NANOS);
 
         for (long key : PENDING_PREV) {
             if (PENDING.add(key)) REBUILDS.enqueue(key);
@@ -469,9 +479,8 @@ public final class LightoClient {
      * or {@value #REFRESH_SCAN_TTL_MS} ms have passed. {@link #WORLD_VERSION} is what makes a drag on
      * the colour picker scan once instead of once per 100 ms.
      *
-     * <p>The recompute itself is queued by position and spread over client ticks
-     * ({@value #REFRESH_BUDGET} positions per tick); pending positions always read the color table
-     * as it is when they run.
+     * <p>The recompute itself is queued by position and spread over client ticks under a time
+     * budget; pending positions always read the color table as it is when they run.
      *
      * @return the number of loaded positions that matched, or {@code 0} when no world is loaded
      */
@@ -512,9 +521,22 @@ public final class LightoClient {
                 scannedBlocks = targets;
                 scannedVersion = WORLD_VERSION.get();
                 scannedAt = Util.getMillis();
+                refreshBatchSize = 32;
             }
 
-            for (long position : SCANNED_POSITIONS) {
+            // Near-first means the player sees the light under their feet settle before the
+            // far edge of the render distance, even when the whole batch takes several ticks.
+            LongArrayList ordered = new LongArrayList(SCANNED_POSITIONS);
+            if (minecraft.player != null) {
+                double centerX = minecraft.player.getX();
+                double centerY = minecraft.player.getY();
+                double centerZ = minecraft.player.getZ();
+                ordered.sort((LongComparator) (a, b) -> Double.compare(
+                        distanceSq(a, centerX, centerY, centerZ),
+                        distanceSq(b, centerX, centerY, centerZ)));
+            }
+
+            for (long position : ordered) {
                 if (PENDING_REFRESH.add(position)) REFRESH_QUEUE.enqueue(position);
             }
 
@@ -523,12 +545,19 @@ public final class LightoClient {
         }
     }
 
+    private static double distanceSq(long position, double x, double y, double z) {
+        double dx = BlockPos.getX(position) + 0.5 - x;
+        double dy = BlockPos.getY(position) + 0.5 - y;
+        double dz = BlockPos.getZ(position) + 0.5 - z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     /**
      * Runs every queued refresh immediately. Only meant for debugging commands; normal gameplay
      * lets the client tick spend its budget.
      */
     public static void flushRefresh() {
-        drainRefresh(Integer.MAX_VALUE);
+        drainRefresh(Long.MAX_VALUE);
     }
 
     /**
@@ -546,11 +575,12 @@ public final class LightoClient {
             scannedVersion = -1;
             pendingScan = null;
             lastScanCount = 0;
+            refreshBatchSize = 32;
             WORLD_VERSION.incrementAndGet();
         }
     }
 
-    private static void drainRefresh(int budget) {
+    private static void drainRefresh(long budgetNanos) {
         ColorLightEngine engine = LightoClient.engine;
         if (engine == null) return;
 
@@ -561,21 +591,40 @@ public final class LightoClient {
             if (minecraft.level != null) refreshNow(engine, minecraft, request);
         }
 
-        synchronized (REFRESH_LOCK) {
-            if (REFRESH_QUEUE.isEmpty()) return;
+        long start = System.nanoTime();
 
-            REFRESH_BATCH.clear();
+        while (true) {
+            int batchSize;
 
-            int remaining = budget;
-            while (remaining-- > 0 && !REFRESH_QUEUE.isEmpty()) {
-                long position = REFRESH_QUEUE.dequeueLong();
-                PENDING_REFRESH.remove(position);
-                REFRESH_BATCH.add(position);
+            synchronized (REFRESH_LOCK) {
+                if (REFRESH_QUEUE.isEmpty()) return;
+
+                REFRESH_BATCH.clear();
+                int limit = Math.min(refreshBatchSize, REFRESH_QUEUE.size());
+                while (limit-- > 0 && !REFRESH_QUEUE.isEmpty()) {
+                    long position = REFRESH_QUEUE.dequeueLong();
+                    PENDING_REFRESH.remove(position);
+                    REFRESH_BATCH.add(position);
+                }
+                batchSize = REFRESH_BATCH.size();
             }
-        }
 
-        engine.recolorAll(REFRESH_BATCH);
-        markChanged(engine.takeChanged());
+            if (batchSize == 0) return;
+
+            long batchStart = System.nanoTime();
+            engine.recolorAll(REFRESH_BATCH);
+            markChanged(engine.takeChanged());
+            long elapsed = System.nanoTime() - batchStart;
+
+            // A batch that overshot halves the next one; a cheap batch lets the queue catch up.
+            if (elapsed > 2_000_000L) {
+                refreshBatchSize = Math.max(REFRESH_BATCH_MIN, refreshBatchSize / 2);
+            } else if (elapsed < 500_000L) {
+                refreshBatchSize = Math.min(REFRESH_BATCH_MAX, refreshBatchSize * 2);
+            }
+
+            if (budgetNanos != Long.MAX_VALUE && System.nanoTime() - start >= budgetNanos) return;
+        }
     }
 
     private static void scanPositions(@NotNull Level level, @NotNull Minecraft minecraft, @NotNull Set<Block> targets) {
@@ -624,6 +673,7 @@ public final class LightoClient {
         engine.clear();
         REBUILDS.clear();
         PENDING.clear();
+        refreshBatchSize = 32;
         resetWorldQueue();
 
         int radius = Math.min(minecraft.options.renderDistance().get(), 32);

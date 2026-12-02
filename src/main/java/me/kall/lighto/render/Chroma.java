@@ -1,6 +1,7 @@
 package me.kall.lighto.render;
 
 import me.kall.lighto.LightoSettings;
+import me.kall.lighto.color.ColorChunk;
 import me.kall.lighto.color.ColorStorage;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -8,13 +9,13 @@ import net.minecraft.world.level.BlockAndTintGetter;
 public final class Chroma {
     public static final int NEUTRAL = 0xFFFFFF;
 
-    private static final int[] NORMALIZED = new int[4096];
+    private static final int[] NORMALIZED = new int[ColorChunk.PACKED_MASK + 1];
 
     static {
-        for (int packed = 0; packed < 4096; packed++) {
-            int r = packed & 15;
-            int g = packed >> 4 & 15;
-            int b = packed >> 8 & 15;
+        for (int packed = 0; packed <= ColorChunk.PACKED_MASK; packed++) {
+            int r = ColorChunk.red(packed);
+            int g = ColorChunk.green(packed);
+            int b = ColorChunk.blue(packed);
             int max = Math.max(r, Math.max(g, b));
             NORMALIZED[packed] = max == 0 ? NEUTRAL : (r * 255 / max) << 16 | (g * 255 / max) << 8 | b * 255 / max;
         }
@@ -23,7 +24,7 @@ public final class Chroma {
     private Chroma() {}
 
     public static int normalize(int packed) {
-        return NORMALIZED[packed & 0xFFF];
+        return NORMALIZED[packed & ColorChunk.PACKED_MASK];
     }
 
     /**

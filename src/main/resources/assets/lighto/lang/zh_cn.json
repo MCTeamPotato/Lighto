@@ -16,6 +16,9 @@
   "lighto.options.tint_particles": "粒子染色",
   "lighto.options.tint_particles.tooltip": "按粒子所在位置的光色给粒子染色。关闭后粒子的颜色仍按原版渲染。",
 
+  "lighto.options.tint_shadow_pass": "阴影 pass 染色",
+  "lighto.options.tint_shadow_pass.tooltip": "光影包的阴影 pass 里实体是否也带色。关闭后阴影保持中性，主画面仍然带色。",
+
   "lighto.options.rebuilds_per_tick": "每帧网格重建上限",
   "lighto.options.rebuilds_per_tick.tooltip": "只由颜色变化触发（光照没变）的区块重建上限。原版光照更新不受此限制。",
 

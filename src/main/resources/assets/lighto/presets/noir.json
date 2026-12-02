@@ -1,0 +1,21 @@
+{
+  "colors": {
+    "minecraft:soul_torch": "#d8ecff",
+    "minecraft:soul_wall_torch": "#d8ecff",
+    "minecraft:soul_lantern": "#d8ecff",
+    "minecraft:soul_fire": "#d8ecff",
+    "minecraft:soul_campfire": "#d8ecff",
+    "minecraft:redstone_lamp": "#ffb08a",
+    "minecraft:redstone_torch": "#ffb08a",
+    "minecraft:redstone_wall_torch": "#ffb08a",
+    "minecraft:amethyst_cluster": "#d8c8ff",
+    "minecraft:large_amethyst_bud": "#d8c8ff",
+    "minecraft:medium_amethyst_bud": "#d8c8ff",
+    "minecraft:small_amethyst_bud": "#d8c8ff",
+    "minecraft:respawn_anchor": "#ffd0e0",
+    "minecraft:sea_lantern": "#e8fff8",
+    "minecraft:lava": "#ffb070",
+    "minecraft:magma_block": "#ffb070"
+  },
+  "filters": {}
+}

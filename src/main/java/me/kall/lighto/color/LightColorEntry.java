@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
  * One entry of the color table: an RGB hue plus how strongly it spreads.
  *
  * <p>{@code brightness} multiplies the seed level per channel
- * ({@code emission * channel / 255 * brightness}), so it controls how far the color reaches,
+ * ({@code emission * channel / 255 * brightness * STEP}), so it controls how far the color reaches,
  * <b>not</b> how much light the block emits. The lightmap brightness is still the vanilla one.
  */
 public record LightColorEntry(int rgb, float brightness) {

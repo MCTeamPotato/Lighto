@@ -119,7 +119,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 
 ### 3.3 改色：`refreshBlocks`（主线程）
 
-改色的路径是「扫描定位 → 按位置入队 → 每 tick 4096 个位置批量重算」。两段成本都要算：
+改色的路径是「扫描定位 → 按位置入队 → 每 tick 2 ms 时间预算、批次从 32 起自适应重算」。两段成本都要算：
 
 **(a) 扫描**（`scanPositions`，只在世界变化 / 目标方块变化 / 5 s 兜底超时时重跑）
 
@@ -131,7 +131,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 
 > 2026-11 之前这里是 100 ms 定时失效，拖动时每秒重扫 10 次：800 个命中 section 的场景持续占用 25% 主线程。这是当时排第一的瓶颈，现已消除。
 
-**(b) 重算**（`recolorAll`，每 tick 最多 4096 个位置）
+**(b) 重算**（`recolorAll`，每 tick 2 ms 时间预算；批次从 32 起自适应，8~512）
 
 成本正比于**受影响格数**（去重后的并集），而不是位置数：
 
@@ -148,7 +148,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 | 2,000 个发光石（成片墙面） | ~150 | 5 ms | 120k–200k | 18–30 ms | **23–35 ms** |
 | 2,000 个发光石（散落全城） | ~800 | 25 ms | 400k–800k | 60–120 ms | **85–145 ms** |
 
-仍然偏重，剩下的原因只有一个：**预算按「位置数」而不是「格数」计**，一次 tick 里 4096 个位置可以展开成几十万格。扫描那一段已经是「每次拖动一次」，不再随编辑频率放大。
+仍然偏重，原因是 `recolorAll` 按「位置」整批执行：32 盏挨得很近的灯也能展开到十几万格，单批时间无法从内部截断。扫描那一段已经是「每次拖动一次」，不再随编辑频率放大。
 
 好消息是拖动取色时通常只有一种方块、几百个实例，多数场景落在 4–10 ms/批；坏消息是大面积同种照明（发光石地板、海晶灯墙）会到 25–55 ms 一批，散落全城时到 100 ms 级。
 
@@ -170,7 +170,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 
 - `Chroma.weight(...)`（blockLight / skyLight 加权）：~1.5 ns
 - `cornerPacked(...)`：**4 次**相邻格采样（2×2×1），map 路径 22.8 ns，WorldSlice 数组路径 9.4 ns
-- `Chroma.normalize`（4096 项 LUT）+ `blend`：5.1 ns
+- `Chroma.normalize`（32768 项 LUT）+ `blend`：5.1 ns
 - 装了 CheapLighting 时再加 `DynamicLights.sample`：遍历全部动态光源，每盏 ~2 ns
 
 | 路径 | 每顶点 | 每 quad（4 顶点） | 每个 section（按 500 quad 估） |
@@ -222,7 +222,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 | 大面积照明（洞穴全亮） | 3,000 | **50 MB** |
 | 极端：RD 12 全部 15,000 section 都有色 | 15,000 | **248 MB** |
 
-其他常驻：`Chroma.NORMALIZED` LUT 16 KB、颜色表（几百条目）几十 KB、`SCANNED_POSITIONS`（刷新扫描缓存）每个位置 ~48 B、编辑器图标 ~0.1–0.3 MB。相对上面可以忽略。
+其他常驻：`Chroma.NORMALIZED` LUT 128 KB、颜色表（几百条目）几十 KB、`SCANNED_POSITIONS`（刷新扫描缓存）每个位置 ~48 B、编辑器图标 ~0.1–0.3 MB。相对上面可以忽略。
 
 `meta` 数组占了这份内存的一半，而它**纯粹是缓存**（`lightBlock` + 滤光衰减，可从方块状态重算）。这是最划算的内存优化点。
 
@@ -239,15 +239,15 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 
 假设：RD 12、1920×1080、60 fps、Embeddium + Emberlens。
 
-| 场景 | 主线程一次性成本 | 工作线程 | 玩家感知 |
+| 场景 | 主线程成本 | 工作线程 | 玩家感知 |
 |---|---|---|---|
 | 走进一个普通区块（无灯） | 0.6 µs | — | 无 |
 | 走进一个有 10 盏灯的区块 | ~1.5 ms | 27 个 section 重建 | 几乎无感 |
 | 飞过火把密布的村庄（25 区块/s） | 4.5–6 ms/帧 峰值 | 同上 | 轻微掉帧到 40–50 fps |
 | 放置 / 挖掉一盏灯 | 0.25–0.6 ms | ≤27 section 重建 | 一帧内轻微卡顿 |
 | 拖动色轮，30 个实例 | 4–6 ms/次（扫描只做一次） | 少量重建 | 拖动时偶发掉帧 |
-| 拖动色轮，2,000 个实例（散落） | 85–145 ms/次 | 大量重建 | 明显冻结 |
-| `/lighto refresh`（2,000 实例，散落） | 85–145 ms | 同上 | 明显冻结 |
+| 拖动色轮，2,000 个实例（散落） | 85–145 ms 总量，2 ms/tick 分摊 | 大量重建 | 近处先更新，远处 1–2 s 内收敛 |
+| `/lighto refresh`（2,000 实例，散落） | 85–145 ms 总量，2 ms/tick 分摊 | 同上 | 同上 |
 | F3+T / `/lighto rescan`（300 灯 section） | 25–35 ms | 同上 | 一次可见卡顿 |
 | 稳态站桩（不动不改色） | **0** | 0 | 无 |
 
@@ -257,7 +257,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 
 按「实际会遇到的频率 × 单次成本」排（2026-11 优化后）：
 
-1. **`refreshBlocks` 的重算预算按「位置数」而不是「格数」计**（3.3b）。4096 个位置可以展开成几十万格，一次 tick 直接吃掉 60–120 ms。剩余问题里唯一还会造成「明显冻结」的一项。
+1. **`refreshBlocks` 的重算预算仍是「位置数」**（3.3b）。2026-12 已改为时间预算 + 近处优先，批次从 4096 降到 32 并自适应缩放，尖峰显著缓解；但 `recolorAll` 仍是整批原子执行，极端密集场景仍可能单批超预算，真正的「按格数暂停」还没做。
 2. **传播的逐次哈希查找**（3.1/3.2）。9.1 ns/次访问：融合 section 查找后省掉了一次，剩下的是 `ConcurrentHashMap.get` 的装箱与散列、`meta` 数组读取和一次 section 边界抖动（缓存未命中约 16%）。
 3. **section 重建数量**（3.5 + `rebuildsPerTick=32`）。改色真正的 GPU/工作线程大头：32 个 section/tick × 1 ms ≈ 0.64 核·秒/秒。注意失效是幂等标记，32/tick 限制的是「标脏速率」而不是「重建次数」。
 4. **`ColorChunk` 内存**（3.8）。每 section 16.5 KB。
@@ -281,7 +281,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 
 | # | 改动 | 推算收益 | 风险 | 工作量 |
 |---|---|---|---|---|
-| 1 | `refreshBlocks` 预算改为「受影响格数」而非「位置数」 | 消除 60–120 ms 的尖峰，改成每 tick 固定上限 | 中（跨 tick 状态机） | 中 |
+| 1 | `refreshBlocks` 预算改为「受影响格数」而非「位置数」 | 时间预算 + 近处优先已落地；剩余可暂停波可消除极端单批超预算 | 中（跨 tick 状态机） | 中 |
 | 2 | `cornerPacked` 按 quad 缓存角点采样 | 顶点采样查找 −30~50% | 低 | 中 |
 | 3 | `ColorChunk.meta` 换成半宽编码（`lightBlock` 4 bit + 每通道衰减压缩） | 内存 −25%（8.2 → 4.1 KB/section） | 中（要改编码与所有读写点） | 中 |
 | 4 | 传播循环按 section 分块（一次取引用处理 16³，减少 key 重算与缓存抖动） | 估计 −20~35% | 高（要重写两个波） | 大 |
@@ -308,7 +308,7 @@ java -Xmx1g -XX:+UseG1GC -cp out LightoBench
 ## 7. 明确不是瓶颈的部分
 
 - **每帧地形渲染**：0。顶点色已烘焙。
-- **`Chroma.normalize` 的 4096 项 LUT**：16 KB，一次建表，查表 1 次内存读。
+- **`Chroma.normalize` 的 32768 项 LUT**：128 KB，一次建表，查表 1 次内存读。
 - **颜色表查询**（`ColorLightColors.get`）：3 次 `Object2IntMap` 查找，只在传播播种和建模时发生，不在每帧路径。
 - **Tag 展开**：只在 `publish()` 时发生。
 - **配置读取**：`LightoSettings` 是 volatile 字段，`refresh()` 只在配置加载/变更时调用。

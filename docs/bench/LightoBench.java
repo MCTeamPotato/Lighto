@@ -12,6 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * average) without Minecraft on the classpath, so block-state lookups are excluded and every
  * number below is a lower bound for the in-game cost.
  *
+ * <p>Note: this harness still models the 4-bit layout. Production switched to 5-bit in 2026-12;
+ * the relative numbers remain representative, but the packed constants here are not the shipping
+ * ones. Update the masks before using it as an equivalence test for the 5-bit engine.
+ *
  * <p>Build and run with the same runtime the game uses:
  * <pre>
  * javac --release 17 -d out LightoBench.java

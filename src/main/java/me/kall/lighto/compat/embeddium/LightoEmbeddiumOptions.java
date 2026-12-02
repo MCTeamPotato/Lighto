@@ -51,6 +51,7 @@ public final class LightoEmbeddiumOptions {
                 .add(slider("sky_influence", 0, 100, 5, (data, value) -> data.skyInfluence = value, data -> data.skyInfluence, ControlValueFormatter.percentage(), OptionImpact.LOW))
                 .add(toggle("tint_entities", (data, value) -> data.tintEntities = value, data -> data.tintEntities, OptionImpact.LOW))
                 .add(toggle("tint_particles", (data, value) -> data.tintParticles = value, data -> data.tintParticles, OptionImpact.LOW))
+                .add(toggle("tint_shadow_pass", (data, value) -> data.tintShadowPass = value, data -> data.tintShadowPass, OptionImpact.LOW))
                 .add(slider("rebuilds_per_tick", 1, 256, 1, (data, value) -> data.rebuildsPerTick = value, data -> data.rebuildsPerTick, ControlValueFormatter.number(), OptionImpact.MEDIUM))
                 .build();
 
@@ -85,6 +86,7 @@ public final class LightoEmbeddiumOptions {
         private int skyInfluence = Math.round(LightoSettings.skyInfluence * 100.0F);
         private boolean tintEntities = LightoSettings.tintEntities;
         private boolean tintParticles = LightoSettings.tintParticles;
+        private boolean tintShadowPass = LightoSettings.tintShadowPass;
         private int rebuildsPerTick = LightoSettings.rebuildsPerTick;
     }
 
@@ -103,6 +105,7 @@ public final class LightoEmbeddiumOptions {
             LightoConfig.SKY_INFLUENCE.set(this.data.skyInfluence / 100.0D);
             LightoConfig.TINT_ENTITIES.set(this.data.tintEntities);
             LightoConfig.TINT_PARTICLES.set(this.data.tintParticles);
+            LightoConfig.TINT_SHADOW_PASS.set(this.data.tintShadowPass);
             LightoConfig.REBUILDS_PER_TICK.set(this.data.rebuildsPerTick);
             LightoConfig.save();
             LightoSettings.refresh();

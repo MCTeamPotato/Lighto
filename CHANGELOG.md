@@ -1,3 +1,27 @@
+# 1.1.0
+
+Finer color resolution, budgeted table edits, presets, and two rendering gaps closed.
+
+### Added
+
+- **5 bits per channel.** Every cell now carries 32 levels per channel instead of 16, still packed into one `short` (15 bits used). The decay still steps 2 units per block, so the reach stays at 15 blocks; the extra resolution goes into the gradient itself, which shows most in dim light and on large flat walls. The normalization LUT grows from 16 KB to 128 KB; per-section storage is unchanged.
+- **Color presets.** `natural`, `fantasy` and `noir` ship in the jar under `assets/lighto/presets/`. `/lighto preset list` lists them, `/lighto preset apply <name>` replaces the user table (backing the old one up first), and `/lighto preset reset` restores that backup. A same-named file in `config/lighto/presets/` overrides a built-in preset, so a pack can ship its own without rebuilding. Presets only carry colors and filters; they never change `brightness`, `strength` or `sky_influence`.
+- **`tint_shadow_pass` (default `true`).** Turn it off to keep entities neutral in an Iris/Oculus shadow pass while the lit scene stays colored. The check links the Iris API directly and is gated by an early mod-list test, so an install without Emberlens/Iris never loads the class.
+- **Vanilla fluid tinting.** Without Emberbium, water and lava surfaces now pick up the color of the light around them like blocks do. The sample is taken once per fluid block, and the active sample is thread-local because the shared renderer is used by the chunk-build workers.
+
+### Changed
+
+- **Color-table edits are budgeted by time, not by position count.** The refresh queue now gets 2 ms per client tick instead of a fixed 4096 positions. The batch starts at 32 and adapts between 8 and 512 depending on how long the previous one took, and scanned positions are sorted by distance so what you are looking at updates first.
+- Docs updated for the 5-bit layout, the new refresh budget, presets, the shadow-pass switch and the vanilla fluid path.
+
+### Fixed
+
+- **Large color-table edits no longer freeze the client.** Editing a table with thousands of emitters used to spend 85–145 ms in a single tick; the time budget spreads the work over ticks and shrinks the batch when one runs long.
+
+### Notes
+
+- A single dense `recolorAll` batch is still atomic, so an extremely dense edit can overrun the 2 ms budget once; the following batch adapts down.
+
 # 1.0.2
 
 ### Fixed

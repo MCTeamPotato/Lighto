@@ -4,6 +4,7 @@ import icyllis.modernui.core.Context;
 import icyllis.modernui.graphics.Canvas;
 import icyllis.modernui.graphics.Paint;
 import icyllis.modernui.view.View;
+import me.kall.lighto.color.ColorChunk;
 import me.kall.lighto.color.ColorLightEngine;
 import me.kall.lighto.render.Chroma;
 import org.jetbrains.annotations.NotNull;
@@ -12,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
  * A strip of 16 cells that shows how a color decays with distance.
  *
  * <p>Cell {@code d} uses the engine's own {@link ColorLightEngine#seedRgb} and the same
- * one-level-per-step decay, so the strip matches what the world actually shows. The daylight toggle
+ * two-units-per-block decay, so the strip matches what the world actually shows. The daylight toggle
  * mixes the color with white the same way sky light does, which is why colored lamps look pale
  * outside during the day.
  */
@@ -76,11 +77,12 @@ public final class LightFalloffPreview extends View {
         if (this.emission <= 0) return 0xFF101010;
 
         int seed = ColorLightEngine.seedRgb(this.emission, this.rgb, this.spread);
-        int r = Math.max(0, (seed & 15) - distance);
-        int g = Math.max(0, (seed >> 4 & 15) - distance);
-        int b = Math.max(0, (seed >> 8 & 15) - distance);
+        int decay = distance * ColorChunk.STEP;
+        int r = Math.max(0, ColorChunk.red(seed) - decay);
+        int g = Math.max(0, ColorChunk.green(seed) - decay);
+        int b = Math.max(0, ColorChunk.blue(seed) - decay);
 
-        int hue = Chroma.normalize(r | g << 4 | b << 8);
+        int hue = Chroma.normalize(ColorChunk.pack(r, g, b));
         float level = Math.max(0.0F, (this.emission - distance) / (float) Math.max(1, this.emission));
         int blended = Chroma.blend(hue, this.day ? level * 0.55F : level);
 

@@ -12,6 +12,8 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +51,16 @@ public final class LightColorStore {
         return FMLPaths.CONFIGDIR.get().resolve("lighto").resolve("light_colors.json");
     }
 
+    /**
+     * Snapshot written before a preset replaces the user layer, so {@code /lighto preset reset}
+     * can put the previous table back.
+     *
+     * @return the backup path
+     */
+    public static @NotNull Path backupPath() {
+        return configPath().resolveSibling("light_colors.json.bak");
+    }
+
     public static @NotNull LightColorLayer read(@NotNull Path file) {
         LightColorLayer layer = new LightColorLayer();
         if (!Files.exists(file)) return layer;
@@ -66,6 +78,32 @@ public final class LightColorStore {
         } catch (Exception e) {
             LOGGER.warn("Failed to read {}, falling back to the built-in table", file, e);
             return new LightColorLayer();
+        }
+
+        return layer;
+    }
+
+    /**
+     * Reads a preset from an already opened stream. The stream is closed by this method.
+     *
+     * @param stream the JSON stream
+     * @return the layer, empty when the stream is malformed
+     */
+    public static @NotNull LightColorLayer read(@NotNull InputStream stream) {
+        LightColorLayer layer = new LightColorLayer();
+
+        try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            JsonElement element = JsonParser.parseReader(reader);
+            if (!element.isJsonObject()) {
+                LOGGER.warn("Ignoring preset, it is not a JSON object");
+                return layer;
+            }
+
+            JsonObject json = element.getAsJsonObject();
+            if (json.has("replace") && json.get("replace").getAsBoolean()) layer.setReplace(true);
+            readInto(json, layer);
+        } catch (Exception e) {
+            LOGGER.warn("Failed to read preset", e);
         }
 
         return layer;

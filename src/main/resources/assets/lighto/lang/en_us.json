@@ -16,6 +16,9 @@
   "lighto.options.tint_particles": "Tint Particles",
   "lighto.options.tint_particles.tooltip": "Tint particles by the light color at their position. When off, particles keep their vanilla colors.",
 
+  "lighto.options.tint_shadow_pass": "Tint Shadow Pass",
+  "lighto.options.tint_shadow_pass.tooltip": "Tint entities in a shaderpack's shadow pass too. Turn off to keep shadows neutral while the lit scene stays colored.",
+
   "lighto.options.rebuilds_per_tick": "Mesh Rebuilds per Tick",
   "lighto.options.rebuilds_per_tick.tooltip": "Upper bound for section rebuilds caused only by a color change. Vanilla light updates are not limited by this.",
 

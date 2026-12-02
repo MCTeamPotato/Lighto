@@ -3,6 +3,7 @@ package me.kall.lighto.render;
 import me.jellysquid.mods.sodium.client.model.light.data.QuadLightData;
 import me.jellysquid.mods.sodium.client.model.quad.ModelQuadView;
 import me.kall.lighto.LightoSettings;
+import me.kall.lighto.color.ColorChunk;
 import me.kall.lighto.compat.DynamicLights;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -87,9 +88,9 @@ public final class ChromaSampler {
                         continue;
                     }
 
-                    red += packed & 15;
-                    green += packed >> 4 & 15;
-                    blue += packed >> 8 & 15;
+                    red += ColorChunk.red(packed);
+                    green += ColorChunk.green(packed);
+                    blue += ColorChunk.blue(packed);
                     samples++;
                 }
             }
@@ -99,10 +100,7 @@ public final class ChromaSampler {
             return 0;
         }
 
-        red /= samples;
-        green /= samples;
-        blue /= samples;
-        return red | green << 4 | blue << 8;
+        return ColorChunk.pack(red / samples, green / samples, blue / samples);
     }
 
     public static int at(BlockAndTintGetter world, @NotNull BlockPos pos) {

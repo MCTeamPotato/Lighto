@@ -11,7 +11,7 @@
 1. 三条渲染链路（原版、Emberbium 无光影、Emberlens+光影包）**唯一都还活着、且都参与最终像素的通道，是顶点的 `Color` 属性**。
 2. 因此采用 **"强度 / 色度解耦"**：
    - 强度与传播距离 **完全沿用原版光照引擎**（block light 0–15 的 16 级）；
-   - 自己只维护一份 **RGB 色度场**（每体素 3 个 4bit 通道，BFS 传播，衰减规则对齐原版）；
+   - 自己只维护一份 **RGB 色度场**（每体素 3 个 5bit 通道，BFS 传播，衰减规则对齐原版）；
    - 渲染时把"归一化后的色度"乘进顶点色，由 `lightmap` 继续提供亮度。
 3. 这样做的好处：**零顶点格式改动、零 shader 改动、光影包自动兼容**、不需要服务端、不会与原版光照打架。
 4. 不建议把 Emberbium/Emberlens 直接 fork 进来做"真 RGB 替换 lightmap"的方案：见 §7 的否决理由。
@@ -248,7 +248,7 @@ final class ColorSection {
 }
 ```
 
-- 每体素 3×4bit = 12bit，`short` 装得下；
+- 每体素 3×5bit = 15bit，`short` 装得下；
 - 8 KB / section；**只有存在彩色光的 section 才分配**，纯地形/空气 section 不分配（否则 33×33×24 个 section 会吃掉 200MB）；
 - 与 vanilla `DataLayer` 一一对应，生命周期跟随 `LevelChunkSection`。
 
@@ -257,7 +257,7 @@ final class ColorSection {
 刻意**复刻原版 block light 的规则**，只是变成 3 通道：
 
 - 种子：section 载入时扫描 4096 个方块，`state.getLightEmission() > 0` 的取颜色；
-- 初始等级：`reach = min(15, emission * max(color) / 255 * spread)`，各通道按 `color_c / max(color)` 分配，让暗色光传播得更近（纯红 15 级、暗红 5 级）。上限整色一起夹，不逐通道夹，否则暗通道会在亮通道顶满后继续上升，把颜色拉白；
+- 初始等级：`reach = min(31, round(emission * max(color) / 255 * spread * 2))`，每格衰减 2 个单位，所以实际传播距离仍是 15 格；各通道按 `color_c / max(color)` 分配，让暗色光传播得更近（纯红 30 级、半亮红 15 级）。上限整色一起夹，不逐通道夹，否则暗通道会在亮通道顶满后继续上升，把颜色拉白；
 - 步进：`level_c -= max(1, state.getLightBlock())`，不透明方块不传播；
 - 合并：**每通道取 max**（和原版一致），这样两个光源交叠时 R 与 B 各自保留自己的距离场，不是简单平均；
 - 增/减量队列：`increase` / `decrease`（复刻 `LightEngine` 的 removal 标记法），支持放置/破坏/区块跨界；
@@ -325,7 +325,7 @@ VertexConsumer wrap(VertexConsumer vc, Level level) {
 
 - 无 pack：Emberlens 的默认 terrain vsh 已经把 `gl_Color` 乘进 `v_ColorModulator`，自动生效；
 - 有 pack：pack 自己乘 `gl_Color`，自动生效；
-- 阴影 pass（`ShadowRenderer.ACTIVE`）：默认跳过 tint（可配置），避免彩色阴影污染。
+- 阴影 pass：实体默认仍带色；`tint_shadow_pass = false` 时跳过，避免彩色阴影污染。地形顶点色是烘进网格的，无法按 pass 切换。
 
 #### E. 失效与重建
 
@@ -447,7 +447,7 @@ me.kall.lighto
 4. 染色玻璃后方的光色正确偏移；
 5. 与 Emberbium + Emberlens（Complementary / BSL / Photon）同时开启时无编译错误、无缺失光照、无闪烁；
 6. 放置/破坏光源时区块重建数受控（单次操作 < 32 个 section）；
-7. 与光影包的阴影 pass 无异常（阴影不因 tint 变色）。
+7. 与光影包的阴影 pass 无异常；`tint_shadow_pass = false` 时阴影不因 tint 变色。
 
 ---
 
@@ -474,7 +474,7 @@ P0–P3 已落地并通过 `gradlew build`，产物 `build/libs/lighto-1.20.1-1.
 | P1 Emberbium 地形 | 完成 | `SmoothLightPipeline`/`FlatLightPipeline` 末尾填 `QuadLightData.lighto$chroma`；`BlockRenderer.writeGeometry`/`FluidRenderer.updateQuad` 乘进顶点色；`WorldSlice` 复制 section 快照 |
 | P2 原版路径 | 完成 | `ModelBlockRenderer.putQuadData` 统一入口乘色度（AO 与无 AO 两条路都经过它） |
 | P3 实体/方块实体/粒子 | 完成 | `EntityRenderDispatcher` / `BlockEntityRenderDispatcher` 包装 `MultiBufferSource`；`ParticleEngine.render` 里按 `Particle.render` 粒度逐粒子包 `VertexConsumer` |
-| P4 打磨 | 部分 | 滤色、重建限流、`/lighto status|rescan|reload`、配置项；**阴影 pass 未做** |
+| P4 打磨 | 部分 | 滤色、重建限流、`/lighto status|rescan|reload`、配置项；**阴影 pass 开关已做** |
 
 ### 与原方案的偏差（有意为之）
 
@@ -485,7 +485,7 @@ P0–P3 已落地并通过 `gradlew build`，产物 `build/libs/lighto-1.20.1-1.
    `MultiBufferSource.BufferSource`，继承它并伪造构造参数风险太大；改成 `@WrapOperation` 捕获每个
    `Particle.render(VertexConsumer, Camera, float)` 调用，按粒子包围盒中心采样后包一层 `ChromaVertexConsumer`。
    批次是整批共用一个 consumer，所以每粒子一个新包装（tint 为中性时直接返回原对象）。
-4. **阴影 pass 未区分**：地形顶点色是烘进网格的，无法按 pass 切换；实体 tint 在阴影 pass 里也会生效，观感上是"彩色阴影"，暂按特性处理。
+4. **阴影 pass 已提供开关**：地形顶点色是烘进网格的，无法按 pass 切换；实体 tint 在阴影 pass 里默认仍生效，`tint_shadow_pass = false` 时通过 Iris/Oculus 的 shadow pass 标志跳过，避免"彩色阴影"。
 5. **`/lighto reload` 走整包重载**（`Minecraft.reloadResourcePacks()`），不是只重载颜色表。
 
 ### 供实机验证的检查点
@@ -496,7 +496,7 @@ P0–P3 已落地并通过 `gradlew build`，产物 `build/libs/lighto-1.20.1-1.
 4. 红色染色玻璃后方的光偏红，蓝色玻璃后方偏蓝；
 5. 放置/破坏光源后 1–2 帧内颜色更新，无闪烁、无区块重建风暴（`rebuilds` 不持续堆积）；
 6. 与 Emberlens 光影包（Complementary/BSL/Photon）同时开启：无着色器编译错误，颜色仍在（走 `gl_Color`）；
-7. 关闭 Emberbium 时（纯原版路径）：方块与手持方块仍有颜色，水面暂时没有（见偏差 4、5）。
+7. 关闭 Emberbium 时（纯原版路径）：方块、手持方块与流体表面都有颜色（原版 `LiquidBlockRenderer` 已接）。
 
 ### 2026-11-28 第二轮：性能重构（"第一层"）
 
@@ -734,7 +734,7 @@ isShaderPackInUse / isRenderingShadowPass / getConfig / createTextVertexSink / g
 
 - 底面格 `base = pos + face.normal`（面外侧那一格）；
 - 沿面内的两个轴各取一格：顶点在该轴上是 0 就 `-1`，是 1 就 `+1`；
-- 4 格里有色度的取平均（按 4bit 通道相加再除）。
+- 4 格里有色度的取平均（按 5bit 通道相加再除）。
 
 这样同一个平面上的相邻两格，共享边上的两个顶点拿到的**是同一批格子**，
 插值出来自然连续。棱角处（法线不同）的跳变属于 AO 的正常表现。

@@ -26,8 +26,9 @@
 
 ### 1. 色度场
 
-每个区块 section 一份 `short[4096]`，三通道各 4bit。播种时由最亮的通道决定能传多远
-（`reach = min(15, emission × max(channel) / 255 × brightness)`），其余通道按色相比例分配；
+每个区块 section 一份 `short[4096]`，三通道各 5bit。播种时由最亮的通道决定能传多远
+（`reach = min(31, round(emission × max(channel) / 255 × brightness × 2))`，每格衰减 2 个单位，
+所以实际传播距离仍是 15 格），其余通道按色相比例分配；
 然后三通道**一次遍历**的 BFS：每格衰减 1，不透明方块阻断，多光源处逐通道取最大值（加法光模型）。
 滤色方块（染色玻璃等）在光进入那一格时把自己的色相混进去，而不是扣掉自己不带的通道 ——
 否则纯红穿过绿玻璃还是纯红，白光也永远不会被染绿。
@@ -66,6 +67,7 @@ weight = block / (block + sky * sky_influence)   // 再乘 block/0.25 的淡出
 | `sky_influence` | `1.0` | 0 ~ 1 | 天光稀释力度。1.0 是物理混合（白天彩色灯偏白），越小明亮处颜色越足 |
 | `tint_entities` | `true` | | 实体与方块实体染色 |
 | `tint_particles` | `true` | | 粒子染色 |
+| `tint_shadow_pass` | `true` | | 光影包阴影 pass 里的实体是否也带色；关掉可让阴影保持中性 |
 | `rebuilds_per_tick` | `32` | 1 ~ 512 | 只由"颜色变化"触发的区块重建上限；原版光照更新不受此限制 |
 
 ## 命令
@@ -77,6 +79,9 @@ weight = block / (block + sky * sky_influence)   // 再乘 block/0.25 的淡出
 | `/lighto reload` | 重载资源包（重新读取颜色表） |
 | `/lighto colors reload` | 只重读 `config/lighto/light_colors.json` 并重扫，不重载资源包 |
 | `/lighto refresh` | 只重读用户表，并且只重算变化方块周围的光（不闪、不重扫全图） |
+| `/lighto preset list` | 列出内置与 `config/lighto/presets/` 下的预设 |
+| `/lighto preset apply <名字>` | 应用预设（先备份当前用户表，可撤销） |
+| `/lighto preset reset` | 恢复应用预设前的用户表 |
 | `/lighto verify [半径]` | 对比增量刷新与全量重扫的逐格结果，调试用 |
 | `/lighto quick` | 对着方块/手持方块打开快速取色浮窗（等同按键） |
 | `/lighto editor` | 打开完整颜色编辑器（未安装 NarutoUI 时不可用） |
@@ -143,11 +148,20 @@ weight = block / (block + sky * sky_influence)   // 再乘 block/0.25 的淡出
 ```
 
 `brightness`（0 ~ 2，默认 1）是**色度传播强度**，不是亮度：它乘在整色等级上（由最亮通道决定，
-其余通道按色相比例跟随），只决定颜色能传多远，不会让方块照亮更多格。0.5 时 15 级的光只有 7~8 级带色，
+其余通道按色相比例跟随），只决定颜色能传多远，不会让方块照亮更多格。0.5 时 15 格的传播距离只有 7~8 格带色，
 远处自然褪成中性白。
 
 优先级：内置表 < 资源包（按包优先级从低到高逐条覆盖）< `config/lighto/light_colors.json`（编辑器写这里）
 < `ColorLightColors.putEmitter/putFilter`（代码侧）。用户表里的 `null` 会屏蔽掉低层的同名条目。
+
+## 预设
+
+内置三个颜色表预设：`natural`（接近原版）、`fantasy`（更饱和的紫/青/粉）、`noir`（低饱和暖白）。
+`/lighto preset list` 列出可用名字，`/lighto preset apply <名字>` 应用，`/lighto preset reset` 恢复应用前的用户表。
+
+预设文件是普通的颜色表 JSON，放在 `config/lighto/presets/<名字>.json` 会覆盖同名的内置预设。
+预设只改变 `colors` / `filters`，不会改变亮度、`strength` 或 `sky_influence`；应用前会自动把当前用户表备份到
+`config/lighto/light_colors.json.bak`。
 
 > 白色是**有效值**，不是"未配置"。`minecraft:torch` 就是 `#ffffff`，它按基准白播种，
 > 作用是把周围红光/青光稀释回中性。未登记的方块不会播种任何色度。
@@ -156,6 +170,7 @@ weight = block / (block + sky * sky_influence)   // 再乘 block/0.25 的淡出
 
 | mod | 状态 |
 |---|---|
+| 原版（无 Emberbium） | 方块、手持方块、实体、粒子、流体表面都有颜色 |
 | Emberbium（Embeddium fork） | 深度集成：管线装饰器 + 区块渲染注入，地形与流体都覆盖 |
 | Emberlens（Iris/Oculus fork） | 兼容；颜色走 `gl_Color`，包的合成链不受影响 |
 | CheapLighting | 动态光源的颜色跟随手持/掉落物品的方块颜色 |
@@ -170,7 +185,7 @@ weight = block / (block + sky * sky_influence)   // 再乘 block/0.25 的淡出
 |---|---|
 | 区块首次加载（含灯） | 0.4 µs（无灯）～ 7 ms（灯很密） |
 | 放置 / 挖掉一盏灯 | 0.25～0.6 ms |
-| 改色（拖动取色器） | 4～6 ms/次（几十个实例）；数千实例的极端场景到 100 ms |
+| 改色（拖动取色器） | 4～6 ms/次（几十个实例）；数千实例按 2 ms/tick 分摊，总收敛约 0.1～2 s |
 | 稳态（站在那儿不动） | 0 |
 
 完整的量化分析、测量方法和优化清单见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)，
@@ -180,7 +195,6 @@ harness 在 [`docs/bench/LightoBench.java`](docs/bench/LightoBench.java)（独�
 
 - **滤色按整格生效**。染色玻璃板只占一格的一部分，但光进入那一格就整格染色，做不出"半格渐变"
 - **互补色相加是白**。逐通道取最大值：青 + 红 = 白、红 + 绿 = 黄。加法光模型下这是正确结果，不是漏渲染
-- **每通道 4bit**，混合梯度 16 级；色度场本身逐格离散，和原版 blocklight 的粒度一样
-- **无 Emberbium 时流体表面不染色**（原版 `LiquidBlockRenderer` 没接），方块和手持方块正常
+- **每通道 5bit**，混合梯度 32 级；每格衰减 2 个单位，色度场本身仍逐格离散，和原版 blocklight 的粒度一样
 - **颜色更新可能晚一帧**：色度变化要等原版光照更新确认，最长 50ms，肉眼不可见
-- 光影包的阴影 pass 里实体也会带色（地形顶点色是烘进网格的，切不了 pass）
+- 光影包的阴影 pass 里实体默认也会带色；`tint_shadow_pass = false` 可让阴影保持中性（地形顶点色是烘进网格的，切不了 pass，但实体可以）
