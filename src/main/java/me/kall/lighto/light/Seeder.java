@@ -1,7 +1,7 @@
 package me.kall.lighto.light;
 
+import me.kall.lighto.table.LightColors;
 import it.unimi.dsi.fastutil.longs.LongCollection;
-import me.kall.lighto.table.ColorLightColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -78,10 +78,10 @@ public final class Seeder {
                     int emission = state.getLightEmission(this.level, this.cursor);
                     if (emission <= 0) continue;
 
-                    int rgb = ColorLightColors.get(state);
+                    int rgb = LightColors.get(state);
                     if (rgb < 0) continue;
 
-                    this.seed(originX + x, originY + y, originZ + z, emission, rgb, ColorLightColors.brightness(state));
+                    this.seed(originX + x, originY + y, originZ + z, emission, rgb, LightColors.brightness(state));
                 }
             }
         }
@@ -103,10 +103,10 @@ public final class Seeder {
             int emission = state.getLightEmission(this.level, this.cursor);
             if (emission <= 0) continue;
 
-            int rgb = ColorLightColors.get(state);
+            int rgb = LightColors.get(state);
             if (rgb < 0) continue;
 
-            this.seed(x, y, z, emission, rgb, ColorLightColors.brightness(state));
+            this.seed(x, y, z, emission, rgb, LightColors.brightness(state));
         }
     }
 }

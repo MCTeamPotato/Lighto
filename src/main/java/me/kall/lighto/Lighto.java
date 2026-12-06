@@ -1,6 +1,8 @@
 package me.kall.lighto;
 
 import me.kall.lighto.client.ClientHooks;
+import me.kall.lighto.compat.Integration;
+import me.kall.lighto.compat.cheaplighting.CheapLightingCompat;
 import me.kall.lighto.config.LightoConfig;
 import me.kall.lighto.ui.editor.LightColorEditor;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,6 +23,7 @@ public final class Lighto {
         System.out.println("Naruto once said, let there be light. And there is Lighto.");
 
         ClientHooks.register();
+        if (Integration.CHEAP_LIGHTING) CheapLightingCompat.register();
 
         context.registerConfig(ModConfig.Type.CLIENT, LightoConfig.SPEC);
 

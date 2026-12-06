@@ -1,9 +1,9 @@
 package me.kall.lighto.edit;
 
+import me.kall.lighto.table.ColorFormat;
 import com.google.gson.*;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
-import me.kall.lighto.table.ColorLightColors;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.NotNull;
 
@@ -49,7 +49,7 @@ public final class EditorState {
         ensureLoaded();
 
         int rgb = argb & 0xFFFFFF;
-        RECENT.removeInt(rgb);
+        RECENT.rem(rgb);
         RECENT.add(0, rgb);
         while (RECENT.size() > MAX_RECENT) {
             RECENT.removeInt(RECENT.size() - 1);
@@ -78,7 +78,7 @@ public final class EditorState {
             JsonArray colors = array.getAsJsonArray();
             for (JsonElement color : colors) {
                 if (!color.isJsonPrimitive()) continue;
-                int rgb = ColorLightColors.parse(color.getAsString());
+                int rgb = ColorFormat.parse(color.getAsString());
                 if (!RECENT.contains(rgb)) RECENT.add(rgb);
                 if (RECENT.size() >= MAX_RECENT) break;
             }
@@ -92,7 +92,7 @@ public final class EditorState {
             if (parent != null) Files.createDirectories(parent);
 
             JsonArray colors = new JsonArray();
-            for (int rgb : RECENT) colors.add(ColorLightColors.format(rgb));
+            for (int rgb : RECENT) colors.add(ColorFormat.format(rgb));
 
             JsonObject root = new JsonObject();
             root.add("recent", colors);

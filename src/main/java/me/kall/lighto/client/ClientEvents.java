@@ -1,9 +1,7 @@
 package me.kall.lighto.client;
 
 import me.kall.lighto.Lighto;
-import me.kall.lighto.command.LightoCommand;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkEvent;
@@ -18,11 +16,6 @@ import org.jetbrains.annotations.NotNull;
 @Mod.EventBusSubscriber(value = Dist.CLIENT, modid = Lighto.MOD_ID)
 public final class ClientEvents {
     private ClientEvents() {}
-
-    @SubscribeEvent
-    public static void registerCommands(@NotNull RegisterClientCommandsEvent event) {
-        LightoCommand.register(event.getDispatcher());
-    }
 
     @SubscribeEvent
     public static void onLevelLoad(LevelEvent.@NotNull Load event) {

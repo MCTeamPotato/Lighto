@@ -39,7 +39,7 @@ public record LightColorRecord(Block block, int emission,
         USER,
         /** A whole-tag entry in the user layer. */
         TAG,
-        /** Registered by another mod through {@code ColorLightColors}. */
+        /** Registered by another mod through {@code LightoApi}. */
         API
     }
 

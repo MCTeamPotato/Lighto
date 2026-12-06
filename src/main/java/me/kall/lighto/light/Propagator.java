@@ -1,9 +1,9 @@
 package me.kall.lighto.light;
 
+import me.kall.lighto.table.LightColors;
 import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import me.kall.lighto.table.ColorLightColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -95,7 +95,7 @@ final class Propagator {
 
                 if ((meta & CellMeta.META_FILTER) != 0) {
                     BlockState state = this.level.getBlockState(this.cursor.set(nx, ny, nz));
-                    int tinted = FilterTint.tint(r, g, b, ColorLightColors.filterColor(state.getBlock()));
+                    int tinted = FilterTint.tint(r, g, b, LightColors.filterColor(state.getBlock()));
                     if (tinted >= 0) {
                         r = ColorChunk.red(tinted);
                         g = ColorChunk.green(tinted);

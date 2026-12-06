@@ -1,4 +1,4 @@
-package me.kall.lighto.render;
+package me.kall.lighto.compat.embeddium;
 
 import me.jellysquid.mods.sodium.client.model.light.LightPipeline;
 import me.jellysquid.mods.sodium.client.model.light.data.LightDataAccess;
@@ -19,7 +19,7 @@ public final class ChromaLightPipeline implements LightPipeline {
     @Override
     public void calculate(ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, boolean shade) {
         this.delegate.calculate(quad, pos, out, cullFace, lightFace, shade);
-        ChromaSampler.fill(this.lightData.getWorld(), quad, pos, lightFace, out);
+        EmbeddiumChromaSampler.fill(this.lightData.getWorld(), quad, pos, lightFace, out);
     }
 
     @Override

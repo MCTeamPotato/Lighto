@@ -2,7 +2,6 @@ package me.kall.lighto.client;
 
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongComparator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import me.kall.lighto.config.LightoSettings;
 import me.kall.lighto.light.ColorLightEngine;
@@ -137,9 +136,7 @@ public final class BlockRefresher {
                 double centerX = minecraft.player.getX();
                 double centerY = minecraft.player.getY();
                 double centerZ = minecraft.player.getZ();
-                ordered.sort((LongComparator) (a, b) -> Double.compare(
-                        distanceSq(a, centerX, centerY, centerZ),
-                        distanceSq(b, centerX, centerY, centerZ)));
+                ordered.sort((a, b) -> Double.compare(distanceSq(a, centerX, centerY, centerZ), distanceSq(b, centerX, centerY, centerZ)));
             }
 
             for (long position : ordered) {

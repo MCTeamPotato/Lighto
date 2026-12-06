@@ -1,9 +1,11 @@
 package me.kall.lighto.ui.editor;
 
+import me.kall.lighto.ui.widget.ConfirmButton;
+import me.kall.lighto.ui.widget.ColorPresets;
+import me.kall.lighto.table.io.PackExporter;
+import me.kall.lighto.table.BlockIds;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.graphics.drawable.ColorDrawable;
-import icyllis.modernui.graphics.drawable.ShapeDrawable;
-import icyllis.modernui.view.Gravity;
 import icyllis.modernui.view.View;
 import icyllis.modernui.widget.*;
 import me.kall.lighto.edit.EditorState;
@@ -11,9 +13,6 @@ import me.kall.lighto.edit.LightColorEditSession;
 import me.kall.lighto.edit.LightColorRecord;
 import me.kall.lighto.edit.LightColorRecordFactory;
 import me.kall.lighto.edit.SuggestedColors;
-import me.kall.lighto.table.ColorLightColors;
-import me.kall.lighto.table.LightColorStore;
-import me.kall.lighto.table.LightColorTable;
 import me.kall.lighto.ui.widget.BlockIconView;
 import me.kall.lighto.ui.widget.LightFalloffPreview;
 import me.kall.narutoui.mui.background.MuiBackground;
@@ -47,16 +46,12 @@ import java.util.*;
  * NarutoUI types are confined to this package.
  */
 public final class LightColorEditor {
-    private static final int[] PRESETS = {
-            0xFFFFFF, 0xFFE0B0, 0xFFB060, 0xFF6B4A,
-            0x9FE8FF, 0x7FE0C0, 0xB48CFF, 0xFF7FA8
-    };
-    private static final long CONFIRM_WINDOW_MS = 3000L;
     /** Height of the editor's top bar, in DP. */
     private static final int TOOLBAR_HEIGHT_DP = 56;
 
     private final LightColorEditSession session;
     private final Runnable sessionListener = this::onSessionChanged;
+    private final ConfirmButton confirmButton = new ConfirmButton();
     private @Nullable Screen screen;
 
     private String query = "";
@@ -85,8 +80,6 @@ public final class LightColorEditor {
 
     private List<Entry> visible = List.of();
     private boolean refreshing;
-    private @Nullable String confirmAction;
-    private long confirmAt;
 
     private LightColorEditor(@Nullable Block selectedBlock) {
         this.session = LightColorEditSession.open();
@@ -204,13 +197,13 @@ public final class LightColorEditor {
         Button export = MuiControls.button(context, theme, "lighto.editor.action.export", true, view -> this.exportPack());
         bar.addView(export, this.toolbarButtonParams(context, 6));
 
-        Button resetAll = this.confirmButton(context, theme, "lighto.editor.action.reset_all", "lighto.editor.confirm.sure", () -> {
+        Button resetAll = this.confirmButton.create(context, theme, "lighto.editor.action.reset_all", "lighto.editor.confirm.sure", () -> {
             this.session.resetAll();
             this.refreshMaster();
         });
         bar.addView(resetAll, this.toolbarButtonParams(context, 6));
 
-        Button discard = this.confirmButton(context, theme, "lighto.editor.action.discard", "lighto.editor.confirm.sure", () -> {
+        Button discard = this.confirmButton.create(context, theme, "lighto.editor.action.discard", "lighto.editor.confirm.sure", () -> {
             this.session.discard();
             this.refreshMaster();
             if (this.selectedBlock != null) this.select(this.selectedBlock);
@@ -344,13 +337,13 @@ public final class LightColorEditor {
     }
 
     private boolean matches(@NotNull LightColorRecord record) {
-        if (!this.namespace.equals("*") && !ColorLightColors.idOf(record.block()).startsWith(this.namespace + ":")) {
+        if (!this.namespace.equals("*") && !BlockIds.idOf(record.block()).startsWith(this.namespace + ":")) {
             return false;
         }
 
         String lower = this.query.toLowerCase(Locale.ROOT);
         if (!lower.isEmpty()) {
-            String id = ColorLightColors.idOf(record.block()).toLowerCase(Locale.ROOT);
+            String id = BlockIds.idOf(record.block()).toLowerCase(Locale.ROOT);
             String name = record.block().getName().getString().toLowerCase(Locale.ROOT);
             if (!id.contains(lower) && !name.contains(lower)) return false;
         }
@@ -369,7 +362,7 @@ public final class LightColorEditor {
         Set<String> namespaces = new LinkedHashSet<>();
         namespaces.add("*");
         for (LightColorRecord record : LightColorRecordFactory.describeAll()) {
-            String id = ColorLightColors.idOf(record.block());
+            String id = BlockIds.idOf(record.block());
             int split = id.indexOf(':');
             namespaces.add(split < 0 ? id : id.substring(0, split));
         }
@@ -417,7 +410,7 @@ public final class LightColorEditor {
         LinearLayout titles = MuiControls.column(context);
         header.addView(titles, new LinearLayout.LayoutParams(0, MuiControls.WRAP, 1.0F));
         titles.addView(MuiControls.heading(context, theme, record.block().getName().getString(), 15, theme.onSurface()), MuiControls.wrap());
-        titles.addView(MuiControls.text(context, theme, ColorLightColors.idOf(record.block()), 10, theme.onSurfaceVariant()), MuiControls.wrap());
+        titles.addView(MuiControls.text(context, theme, BlockIds.idOf(record.block()), 10, theme.onSurfaceVariant()), MuiControls.wrap());
 
         this.lightInfo = MuiControls.text(context, theme, "", 10, theme.onSurfaceVariant());
         LinearLayout.LayoutParams infoParams = MuiControls.wrap();
@@ -449,7 +442,7 @@ public final class LightColorEditor {
 
         this.picker = new MuiColorPicker(context, theme, 0xFF000000 | this.roleColor(record))
                 .alpha(false)
-                .presets(PRESETS)
+                .presets(ColorPresets.presets())
                 .recent(EditorState.recentColors())
                 .onChanged(argb -> {
                     if (!record.editable()) return;
@@ -484,14 +477,6 @@ public final class LightColorEditor {
                 if (!fromUser || refreshing) return;
                 if (spreadValue != null) spreadValue.setText(String.format(Locale.ROOT, "%.2f", progress / 100.0F));
                 LightColorEditor.this.session.setSpread(record.block(), progress / 100.0F);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
             }
         });
         spreadBlock.addView(this.spreadBar, MuiControls.fill());
@@ -550,7 +535,7 @@ public final class LightColorEditor {
                 view -> this.session.resetToDefault(record.block()));
         actions.addView(restore, this.toolbarButtonParams(context, 6));
 
-        Button mask = this.confirmButton(context, theme, "lighto.editor.action.mask", "lighto.editor.confirm.sure",
+        Button mask = this.confirmButton.create(context, theme, "lighto.editor.action.mask", "lighto.editor.confirm.sure",
                 () -> this.session.mask(record.block()));
         actions.addView(mask, this.toolbarButtonParams(context, 6));
 
@@ -719,7 +704,7 @@ public final class LightColorEditor {
     }
 
     private void addById(@NotNull String id) {
-        Block block = ColorLightColors.byId(id);
+        Block block = BlockIds.byId(id);
         if (block == null) {
             this.setStatus(MuiLocalization.get("lighto.editor.notify.unknown_block", id));
             return;
@@ -734,7 +719,7 @@ public final class LightColorEditor {
     }
 
     private void exportPack() {
-        Path path = LightColorStore.exportPack(this.session.layer());
+        Path path = PackExporter.exportPack(this.session.layer());
         if (path == null) {
             this.setStatus(MuiLocalization.resolve("lighto.editor.notify.export_failed"));
         } else {
@@ -750,164 +735,5 @@ public final class LightColorEditor {
         label.postDelayed(() -> {
             if (label.getText().toString().equals(text)) label.setText("");
         }, 4000L);
-    }
-
-    private @NotNull Button confirmButton(@NotNull Context context, @NotNull MuiTheme theme,
-                                          @NotNull String labelKey, @NotNull String confirmKey, @NotNull Runnable action) {
-        Button button = MuiControls.button(context, theme, labelKey, true, view -> {
-        });
-        button.setOnClickListener(view -> {
-            long now = System.currentTimeMillis();
-            if (confirmKey.equals(this.confirmAction) && now - this.confirmAt <= CONFIRM_WINDOW_MS) {
-                this.confirmAction = null;
-                button.setText(MuiLocalization.resolve(labelKey));
-                action.run();
-                return;
-            }
-
-            this.confirmAction = confirmKey;
-            this.confirmAt = now;
-            button.setText(MuiLocalization.resolve(confirmKey));
-            button.postDelayed(() -> {
-                if (confirmKey.equals(this.confirmAction)) {
-                    this.confirmAction = null;
-                    button.setText(MuiLocalization.resolve(labelKey));
-                }
-            }, CONFIRM_WINDOW_MS);
-        });
-        return button;
-    }
-
-    /**
-     * Visible filters.
-     */
-    private enum FilterKind {
-        ALL("lighto.editor.filter.all"),
-        CUSTOM("lighto.editor.filter.custom"),
-        UNLIT("lighto.editor.filter.unlit"),
-        FILTER("lighto.editor.filter.filter");
-
-        private final String key;
-
-        FilterKind(String key) {
-            this.key = key;
-        }
-
-        private @NotNull String label() {
-            return this.key;
-        }
-    }
-
-    /**
-     * Which role the picker edits.
-     */
-    private enum Role {
-        EMITTER("lighto.editor.role.emitter"),
-        FILTER("lighto.editor.role.filter");
-
-        private final String key;
-
-        Role(String key) {
-            this.key = key;
-        }
-
-        private @NotNull String label() {
-            return this.key;
-        }
-    }
-
-    /**
-     * One list row. The record is mutable so a color edit can refresh a single visible row without
-     * rebuilding the list.
-     */
-    private static final class Entry {
-        private final Block block;
-        private LightColorRecord record;
-
-        private Entry(Block block, LightColorRecord record) {
-            this.block = block;
-            this.record = record;
-        }
-    }
-
-    /**
-     * Recycled row view.
-     */
-    private static final class RowView extends LinearLayout {
-        private final BlockIconView icon;
-        private final View swatch;
-        private final TextView name;
-        private final TextView id;
-        private final MuiBadge state;
-
-        private RowView(@NotNull Context context, @NotNull MuiTheme theme) {
-            super(context);
-            this.setOrientation(HORIZONTAL);
-            this.setGravity(Gravity.CENTER_VERTICAL);
-            this.setPadding(MuiControls.dp(context, 8), MuiControls.dp(context, 6),
-                    MuiControls.dp(context, 8), MuiControls.dp(context, 6));
-
-            this.icon = new BlockIconView(context);
-            this.addView(this.icon, new LayoutParams(MuiControls.dp(context, 18), MuiControls.dp(context, 18)));
-
-            this.swatch = new View(context);
-            this.addView(this.swatch, new LayoutParams(MuiControls.dp(context, 12), MuiControls.dp(context, 28)));
-
-            LinearLayout column = MuiControls.column(context);
-            this.addView(column, new LayoutParams(0, MuiControls.WRAP, 1.0F));
-
-            this.name = MuiControls.text(context, theme, "", 11, theme.onSurface());
-            column.addView(this.name, MuiControls.fill());
-
-            this.id = MuiControls.text(context, theme, "", 9, theme.onSurfaceVariant());
-            column.addView(this.id, MuiControls.fill());
-
-            this.state = new MuiBadge(context, theme, "", theme.onSurfaceVariant());
-            this.addView(this.state, MuiControls.wrap());
-        }
-
-        private void bind(@NotNull LightColorRecord record, boolean selected, @NotNull MuiTheme theme) {
-            this.name.setText(record.block().getName().getString());
-            this.id.setText(ColorLightColors.idOf(record.block()));
-
-            BlockIconView icon = this.icon;
-            icon.setBlock(record.block());
-            // The colour chip is only a stand-in for blocks that have no texture to show; the item
-            // icon appears one tick after the row is first bound, so the decision cannot wait for it.
-            this.swatch.setVisibility(BlockIconView.hasIcon(record.block()) ? GONE : VISIBLE);
-
-            int color = record.hasEmitter() ? record.emitterRgb() : record.hasFilter() ? record.filterRgb() : 0x808080;
-            ShapeDrawable drawable = new ShapeDrawable();
-            drawable.setCornerRadius(MuiControls.dp(this.getContext(), 3));
-            drawable.setColor(0xFF000000 | color);
-            this.swatch.setBackground(drawable);
-
-            this.state.text(stateKey(record.state()));
-            this.state.accent(stateColor(record.state(), theme));
-
-            this.setBackground(selected
-                    ? new ColorDrawable(MuiControls.alpha(theme.primary(), 0.18F))
-                    : new ColorDrawable(0x00000000));
-        }
-
-        private static @NotNull String stateKey(@NotNull LightColorRecord.State state) {
-            return switch (state) {
-                case DEFAULT -> "lighto.editor.state.default";
-                case MODIFIED -> "lighto.editor.state.modified";
-                case ADDED -> "lighto.editor.state.added";
-                case MASKED -> "lighto.editor.state.masked";
-                case API_LOCKED -> "lighto.editor.state.api";
-            };
-        }
-
-        private static int stateColor(@NotNull LightColorRecord.State state, @NotNull MuiTheme theme) {
-            return switch (state) {
-                case DEFAULT -> theme.onSurfaceVariant();
-                case MODIFIED -> 0xFF80CBC4;
-                case ADDED -> 0xFF9CCC65;
-                case MASKED -> 0xFFFF8A65;
-                case API_LOCKED -> theme.error();
-            };
-        }
     }
 }

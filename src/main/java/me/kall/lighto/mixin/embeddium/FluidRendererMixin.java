@@ -3,7 +3,7 @@ package me.kall.lighto.mixin.embeddium;
 import me.jellysquid.mods.sodium.client.model.light.data.QuadLightData;
 import me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.FluidRenderer;
 import me.kall.lighto.render.Chroma;
-import me.kall.lighto.render.ChromaQuad;
+import me.kall.lighto.compat.embeddium.ChromaQuad;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

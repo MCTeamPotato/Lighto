@@ -1,13 +1,13 @@
 package me.kall.lighto.client;
 
-import me.kall.lighto.compat.cheaplighting.DynamicLights;
+import me.kall.lighto.table.io.TagExpander;
+import me.kall.lighto.table.LightColors;
+import me.kall.lighto.render.DynamicChroma;
 import me.kall.lighto.config.LightoSettings;
 import me.kall.lighto.edit.LightColorEditSession;
 import me.kall.lighto.light.ColorChunk;
 import me.kall.lighto.light.ColorLightEngine;
 import me.kall.lighto.light.ColorStorage;
-import me.kall.lighto.table.ColorLightColors;
-import me.kall.lighto.table.LightColorStore;
 import me.kall.lighto.table.LightColorTable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -43,18 +43,16 @@ public final class LightoRuntime {
      * @return how many dynamic light sources Lighto currently mirrors from CheapLighting
      */
     public static int dynamicLights() {
-        return DynamicLights.count();
+        return DynamicChroma.get().count();
     }
 
     static void onLevelLoad(LevelEvent.@NotNull Load event) {
-        if (!(event.getLevel() instanceof Level level) || !level.isClientSide) {
-            return;
-        }
+        if (!(event.getLevel() instanceof Level level) || !level.isClientSide()) return;
 
         engine = new ColorLightEngine(level);
         ColorStorage.clear();
         MeshRebuilder.reset();
-        DynamicLights.reset();
+        DynamicChroma.get().reset();
         BlockRefresher.resetRefresh();
         ChunkWorkQueue.resetWorldQueue();
         LightColorEditSession.closeActive();
@@ -67,7 +65,7 @@ public final class LightoRuntime {
             BlockRefresher.resetRefresh();
             engine = null;
             MeshRebuilder.reset();
-            DynamicLights.reset();
+            DynamicChroma.get().reset();
             ChunkWorkQueue.resetWorldQueue();
         }
     }
@@ -85,7 +83,7 @@ public final class LightoRuntime {
      */
     static void onEnabledChanged(boolean enabled) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft != null && !minecraft.isSameThread()) {
+        if (!minecraft.isSameThread()) {
             minecraft.execute(() -> applyEnabled(enabled));
             return;
         }
@@ -110,8 +108,8 @@ public final class LightoRuntime {
 
         // Dynamic light tint is baked in the same way, and the snapshot is the only record of
         // where it landed: clear() queues exactly those sections instead of dropping them.
-        DynamicLights.clear();
-        DynamicLights.drainDirty(MeshRebuilder::invalidate);
+        DynamicChroma.get().clear();
+        DynamicChroma.get().drainDirty(MeshRebuilder::invalidate);
 
         MeshRebuilder.reset();
         ChunkWorkQueue.resetWorldQueue();
@@ -125,7 +123,7 @@ public final class LightoRuntime {
      * invisible until the next manual reload.
      */
     static void onTagsUpdated(@NotNull TagsUpdatedEvent event) {
-        LightColorStore.invalidateTags();
+        TagExpander.invalidateTags();
         LightColorTable.republish();
         if (LightoSettings.enabled && engine != null && ColorStorage.size() > 0) rescan();
     }
@@ -140,7 +138,7 @@ public final class LightoRuntime {
         if (!LightoSettings.enabled) return;
 
         ChunkWorkQueue.drain();
-        DynamicLights.drainDirty(MeshRebuilder::enqueueDynamic);
+        DynamicChroma.get().drainDirty(MeshRebuilder::enqueueDynamic);
         BlockRefresher.drain();
 
         MeshRebuilder.tick();
@@ -158,9 +156,9 @@ public final class LightoRuntime {
         BlockPos immutable = pos.immutable();
 
         boolean lightChanged = oldState.getLightEmission(level, immutable) != newState.getLightEmission(level, immutable) || oldState.getLightBlock(level, immutable) != newState.getLightBlock(level, immutable);
-        boolean colorChanged = ColorLightColors.get(oldState) != ColorLightColors.get(newState)
-                || ColorLightColors.brightness(oldState) != ColorLightColors.brightness(newState)
-                || ColorLightColors.filterColor(oldState.getBlock()) != ColorLightColors.filterColor(newState.getBlock());
+        boolean colorChanged = LightColors.get(oldState) != LightColors.get(newState)
+                || LightColors.brightness(oldState) != LightColors.brightness(newState)
+                || LightColors.filterColor(oldState.getBlock()) != LightColors.filterColor(newState.getBlock());
 
         if (!lightChanged && !colorChanged) return;
 

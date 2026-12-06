@@ -21,7 +21,7 @@ public final class ChromaVertexConsumer implements VertexConsumer {
      * Wraps a consumer so every color written through it is multiplied by {@code tint}.
      *
      * @param delegate the consumer to write to
-     * @param tint     the chroma, {@link Chroma#NEUTRAL} to leave the consumer alone
+     * @param tint     the Chroma, {@link Chroma#NEUTRAL} to leave the consumer alone
      * @param enabled  whether the feature is switched on
      * @return the delegate itself when no tint would be applied
      */

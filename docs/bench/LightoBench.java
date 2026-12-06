@@ -423,14 +423,6 @@ public final class LightoBench {
             for (int i = 0; i < span; i++) {
                 if (a[i] != b[i]) {
                     mismatches++;
-                    System.out.println("increase mismatch case " + c + " at " + i + ": " + a[i] + " vs " + b[i]);
-                    break;
-                }
-            }
-
-            for (int i = 0; i < span; i++) {
-                if (a[i] != b[i]) {
-                    mismatches++;
                     System.out.println("decrease mismatch case " + c + " at " + i + ": " + a[i] + " vs " + b[i]);
                     break;
                 }

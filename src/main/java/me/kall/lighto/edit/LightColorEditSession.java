@@ -1,9 +1,11 @@
 package me.kall.lighto.edit;
 
-import me.kall.lighto.table.ColorLightColors;
+import me.kall.lighto.table.ColorTableMerger;
+import me.kall.lighto.table.io.LightColorFiles;
+import me.kall.lighto.table.BlockIds;
+import me.kall.lighto.table.LightColors;
 import me.kall.lighto.table.LightColorEntry;
 import me.kall.lighto.table.LightColorLayer;
-import me.kall.lighto.table.LightColorStore;
 import me.kall.lighto.table.LightColorTable;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.NotNull;
@@ -33,7 +35,7 @@ public final class LightColorEditSession implements AutoCloseable {
     private final LightColorLayer initial;
     private final EditHistory history = new EditHistory();
     private LightColorLayer user;
-    private LightColorTable.Merged lastPublished;
+    private ColorTableMerger.Merged lastPublished;
 
     private long saveAt;
     private boolean deferred;
@@ -42,7 +44,7 @@ public final class LightColorEditSession implements AutoCloseable {
     private LightColorEditSession() {
         this.initial = LightColorTable.user().copy();
         this.user = this.initial.copy();
-        this.lastPublished = LightColorTable.merge(LightColorTable.base(), this.user);
+        this.lastPublished = ColorTableMerger.merge(LightColorTable.base(), this.user);
     }
 
     /**
@@ -140,7 +142,7 @@ public final class LightColorEditSession implements AutoCloseable {
                     ? this.user.emitters().get(block).brightness()
                     : LightColorEntry.DEFAULT_BRIGHTNESS;
             this.user.putEmitter(block, LightColorEntry.of(rgb, spread));
-        }, "emitter:" + ColorLightColors.idOf(block));
+        }, "emitter:" + BlockIds.idOf(block));
     }
 
     /**
@@ -152,11 +154,11 @@ public final class LightColorEditSession implements AutoCloseable {
      */
     public void setSpread(@NotNull Block block, float spread) {
         LightColorEntry existing = this.user.emitters().get(block);
-        int rgb = existing != null ? existing.rgb() : ColorLightColors.emitterColor(block);
+        int rgb = existing != null ? existing.rgb() : LightColors.emitterColor(block);
         if (rgb < 0) return;
 
         this.mutate(() -> this.user.putEmitter(block, LightColorEntry.of(rgb, spread)),
-                "spread:" + ColorLightColors.idOf(block));
+                "spread:" + BlockIds.idOf(block));
     }
 
     /**
@@ -171,7 +173,7 @@ public final class LightColorEditSession implements AutoCloseable {
                     ? this.user.filters().get(block).brightness()
                     : LightColorEntry.DEFAULT_BRIGHTNESS;
             this.user.putFilter(block, LightColorEntry.of(rgb, spread));
-        }, "filter:" + ColorLightColors.idOf(block));
+        }, "filter:" + BlockIds.idOf(block));
     }
 
     /**
@@ -190,7 +192,7 @@ public final class LightColorEditSession implements AutoCloseable {
      * @param block the block
      */
     public void disableFilter(@NotNull Block block) {
-        this.mutate(() -> this.user.clearFilter(block), "filter:" + ColorLightColors.idOf(block));
+        this.mutate(() -> this.user.clearFilter(block), "filter:" + BlockIds.idOf(block));
     }
 
     /**
@@ -396,11 +398,11 @@ public final class LightColorEditSession implements AutoCloseable {
     }
 
     private synchronized void publish() {
-        LightColorTable.Merged before = this.lastPublished;
+        ColorTableMerger.Merged before = this.lastPublished;
         LightColorTable.setUser(this.user);
-        LightColorTable.Merged after = LightColorTable.merge(LightColorTable.base(), this.user);
+        ColorTableMerger.Merged after = ColorTableMerger.merge(LightColorTable.base(), this.user);
         this.lastPublished = after;
-        refreshHook.accept(LightColorTable.changedBlocks(before, after));
+        refreshHook.accept(ColorTableMerger.changedBlocks(before, after));
     }
 
     private synchronized void tick() {
@@ -415,7 +417,7 @@ public final class LightColorEditSession implements AutoCloseable {
 
     private void saveNow() {
         this.saveAt = 0L;
-        LightColorStore.write(LightColorStore.configPath(), this.user);
+        LightColorFiles.write(LightColorFiles.configPath(), this.user);
     }
 
     private void notifyChanged() {

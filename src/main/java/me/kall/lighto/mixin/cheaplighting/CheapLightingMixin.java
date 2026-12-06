@@ -1,9 +1,9 @@
 package me.kall.lighto.mixin.cheaplighting;
 
+import me.kall.lighto.table.LightColors;
 import com.misanthropy.cheaplighting.CheapLighting;
 import com.misanthropy.cheaplighting.DynamicLightSource;
 import me.kall.lighto.config.LightoSettings;
-import me.kall.lighto.table.ColorLightColors;
 import me.kall.lighto.compat.cheaplighting.DynamicLights;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.entity.LivingEntity;
@@ -88,7 +88,7 @@ public abstract class CheapLightingMixin {
 
     @Unique
     private static int lighto$blockColor(BlockState state) {
-        int color = ColorLightColors.get(state);
+        int color = LightColors.get(state);
         return color == -1 ? DynamicLights.NEUTRAL : color;
     }
 }

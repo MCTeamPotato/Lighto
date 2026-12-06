@@ -1,5 +1,8 @@
 package me.kall.lighto.table;
 
+import me.kall.lighto.table.io.TagExpander;
+import me.kall.lighto.table.io.LightColorFiles;
+import me.kall.lighto.table.io.LightColorJson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -51,7 +54,7 @@ public final class LightColorReloadListener extends SimplePreparableReloadListen
                     JsonObject json = element.getAsJsonObject();
                     if (json.has("replace") && json.get("replace").getAsBoolean()) base.clear();
 
-                    LightColorStore.readInto(json, base);
+                    LightColorJson.readInto(json, base);
                 } catch (Exception e) {
                     LOGGER.warn("Failed to read light color file {} from {}", location, resource.sourcePackId(), e);
                 }
@@ -62,7 +65,7 @@ public final class LightColorReloadListener extends SimplePreparableReloadListen
             LOGGER.warn("No light colors were loaded, colored lighting will be disabled");
         }
 
-        return new Data(base, LightColorStore.read(LightColorStore.configPath()));
+        return new Data(base, LightColorFiles.read(LightColorFiles.configPath()));
     }
 
     @Override
@@ -72,7 +75,7 @@ public final class LightColorReloadListener extends SimplePreparableReloadListen
         LightColorLayer liveUser = LightColorTable.liveUserLayer();
         LightColorLayer userLayer = liveUser == null ? data.user() : liveUser;
 
-        LightColorStore.invalidateTags();
+        TagExpander.invalidateTags();
         LightColorTable.setLayers(data.base(), userLayer);
         LightColorTable.notifyReloaded();
     }

@@ -1,6 +1,6 @@
 package me.kall.lighto.light;
 
-import me.kall.lighto.table.ColorLightColors;
+import me.kall.lighto.table.LightColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
@@ -43,7 +43,7 @@ final class CellMeta {
         int lightBlock = state.getLightBlock(this.level, this.cursor);
         int meta = 0x8000 | lightBlock & 15;
 
-        if (ColorLightColors.filterColor(state.getBlock()) >= 0) meta |= META_FILTER;
+        if (LightColors.filterColor(state.getBlock()) >= 0) meta |= META_FILTER;
         return meta;
     }
 

@@ -1,10 +1,11 @@
 package me.kall.lighto.edit;
 
+import me.kall.lighto.table.ColorTableMerger;
+import me.kall.lighto.table.io.TagExpander;
+import me.kall.lighto.table.LightColors;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import me.kall.lighto.table.ColorLightColors;
 import me.kall.lighto.table.LightColorEntry;
 import me.kall.lighto.table.LightColorLayer;
-import me.kall.lighto.table.LightColorStore;
 import me.kall.lighto.table.LightColorTable;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -31,9 +32,9 @@ public final class LightColorRecordFactory {
     public static @NotNull LightColorRecord describe(@NotNull Block block) {
         LightColorLayer baseLayer = LightColorTable.base();
         LightColorLayer userLayer = LightColorTable.user();
-        LightColorTable.Merged merged = LightColorTable.merge(baseLayer, userLayer);
-        LightColorTable.Merged baseOnly = LightColorTable.merge(baseLayer, new LightColorLayer());
-        return build(block, merged, baseOnly, LightColorTable.changedBlocks(baseOnly, merged), userLayer);
+        ColorTableMerger.Merged merged = ColorTableMerger.merge(baseLayer, userLayer);
+        ColorTableMerger.Merged baseOnly = ColorTableMerger.merge(baseLayer, new LightColorLayer());
+        return build(block, merged, baseOnly, ColorTableMerger.changedBlocks(baseOnly, merged), userLayer);
     }
 
     /**
@@ -46,9 +47,9 @@ public final class LightColorRecordFactory {
     public static @NotNull List<LightColorRecord> describeAll() {
         LightColorLayer baseLayer = LightColorTable.base();
         LightColorLayer userLayer = LightColorTable.user();
-        LightColorTable.Merged merged = LightColorTable.merge(baseLayer, userLayer);
-        LightColorTable.Merged baseOnly = LightColorTable.merge(baseLayer, new LightColorLayer());
-        ObjectSet<Block> changed = LightColorTable.changedBlocks(baseOnly, merged);
+        ColorTableMerger.Merged merged = ColorTableMerger.merge(baseLayer, userLayer);
+        ColorTableMerger.Merged baseOnly = ColorTableMerger.merge(baseLayer, new LightColorLayer());
+        ObjectSet<Block> changed = ColorTableMerger.changedBlocks(baseOnly, merged);
 
         List<LightColorRecord> records = new ArrayList<>();
         for (Block block : ForgeRegistries.BLOCKS.getValues()) {
@@ -63,15 +64,15 @@ public final class LightColorRecordFactory {
     }
 
     private static @NotNull LightColorRecord build(@NotNull Block block,
-                                                   @NotNull LightColorTable.Merged merged,
-                                                   @NotNull LightColorTable.Merged baseOnly,
+                                                   @NotNull ColorTableMerger.Merged merged,
+                                                   @NotNull ColorTableMerger.Merged baseOnly,
                                                    @NotNull ObjectSet<Block> changed,
                                                    @NotNull LightColorLayer userLayer) {
-        boolean apiEmitter = ColorLightColors.isEmitterApiControlled(block);
-        boolean apiFilter = ColorLightColors.isFilterApiControlled(block);
+        boolean apiEmitter = LightColors.isEmitterApiControlled(block);
+        boolean apiFilter = LightColors.isFilterApiControlled(block);
 
-        int emitterRgb = ColorLightColors.emitterColor(block);
-        int filterRgb = ColorLightColors.filterColor(block);
+        int emitterRgb = LightColors.emitterColor(block);
+        int filterRgb = LightColors.filterColor(block);
         float spread = merged.brightness().containsKey(block)
                 ? merged.brightness().getFloat(block)
                 : LightColorEntry.DEFAULT_BRIGHTNESS;
@@ -113,7 +114,7 @@ public final class LightColorRecordFactory {
 
         var tags = emitter ? userLayer.emitterTags() : userLayer.filterTags();
         for (TagKey<Block> tag : tags.keySet()) {
-            if (LightColorStore.tagBlocks(tag).contains(block)) return LightColorRecord.Source.TAG;
+            if (TagExpander.tagBlocks(tag).contains(block)) return LightColorRecord.Source.TAG;
         }
         return LightColorRecord.Source.BASE;
     }

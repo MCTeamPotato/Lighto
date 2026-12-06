@@ -1,5 +1,6 @@
 package me.kall.lighto.table;
 
+import me.kall.lighto.table.io.LightColorFiles;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -60,13 +61,13 @@ public final class LightColorPresets {
         if (!name.matches("[a-z0-9_-]+")) return null;
 
         Path custom = directory().resolve(name + ".json");
-        if (Files.isRegularFile(custom)) return LightColorStore.read(custom);
+        if (Files.isRegularFile(custom)) return LightColorFiles.read(custom);
 
         InputStream stream = LightColorPresets.class.getResourceAsStream("/assets/lighto/presets/" + name + ".json");
         if (stream == null) return null;
 
         try (InputStream in = stream) {
-            return LightColorStore.read(in);
+            return LightColorFiles.read(in);
         } catch (IOException e) {
             return null;
         }

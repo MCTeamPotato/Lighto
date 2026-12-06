@@ -3,7 +3,7 @@ package me.kall.lighto.mixin.embeddium;
 import me.jellysquid.mods.sodium.client.model.light.LightMode;
 import me.jellysquid.mods.sodium.client.model.light.LightPipeline;
 import me.jellysquid.mods.sodium.client.model.light.LightPipelineProvider;
-import me.kall.lighto.render.ChromaLightPipeline;
+import me.kall.lighto.compat.embeddium.ChromaLightPipeline;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;

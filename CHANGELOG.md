@@ -1,3 +1,19 @@
+# 1.1.1
+
+Internal structure pass. No config, command, resource-pack or rendering behavior changes.
+
+### Changed
+
+- **Package split.** `color` is now `table` (color data, merging, persistence) and `light` (the propagation field). `editor` is now `edit` (UI-free editing logic) and `ui` (Modern UI / NarutoUI screens). `render` holds only vanilla-safe sampling, and Sodium-specific code lives under `compat.embeddium`.
+- **Large classes split by responsibility.** `LightoClient` became `ClientEvents` / `LightoRuntime` / `ChunkWorkQueue` / `MeshRebuilder` / `BlockRefresher` / `QuickColor`. `ColorLightEngine` became `LightField` / `CellMeta` / `Propagator` / `FilterTint` / `Seeder` / `SectionBorders`. `LightoCommand` became one class per subcommand group.
+- **Color table publication is one atomic snapshot** instead of three volatile maps, so a reader can no longer see an emitter from one merge and a filter from another.
+- **API registrations are copy-on-write**, so the mesh thread can read them without locking.
+- **Dynamic lights go through a `DynamicChroma` SPI** with a static no-op fast path, so an install without CheapLighting does not pay an interface call per vertex.
+
+### Fixed
+
+- **Dragging the quick-panel color wheel could crash on release.** `EditorState.addRecent` used `IntArrayList.removeInt(rgb)`, which removes by index; the color value was far outside the 16-entry list. It now removes by value.
+
 # 1.1.0
 
 Finer color resolution, budgeted table edits, presets, and two rendering gaps closed.

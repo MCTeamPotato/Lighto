@@ -27,15 +27,24 @@ public final class ColorLightEngine {
     private final Seeder seeder;
     private final LongArrayList scratch = new LongArrayList(1);
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-    private final SectionBorders.VoxelVisitor visitor;
+    private final SectionBorders.VoxelVisitor propagateVisitor;
+    private final SectionBorders.VoxelVisitor repairVisitor;
 
     public ColorLightEngine(Level level) {
         this.level = level;
         this.cellMeta = new CellMeta(level, this.field);
         this.propagator = new Propagator(level, this.field, this.cellMeta);
         this.seeder = new Seeder(level, this.field, this.propagator);
-        this.visitor = (x, y, z) -> {
+        this.propagateVisitor = (x, y, z) -> {
             if (this.field.getPacked(x, y, z) != 0) this.propagator.enqueueIncrease(BlockPos.asLong(x, y, z));
+        };
+        this.repairVisitor = (x, y, z) -> {
+            int packed = this.field.getPacked(x, y, z);
+            if (packed == 0) return;
+
+            this.field.setPacked(x, y, z, 0);
+            this.propagator.decreased().add(BlockPos.asLong(x, y, z));
+            this.propagator.enqueueDecrease(BlockPos.asLong(x, y, z), packed);
         };
     }
 
@@ -95,14 +104,7 @@ public final class ColorLightEngine {
             if (ColorStorage.get(SectionPos.asLong(nx, ny, nz)) == null) continue;
 
             this.propagator.decreased().clear();
-            SectionBorders.forEachFaceVoxel(nx, ny, nz, dir, (x, y, z) -> {
-                int packed = this.field.getPacked(x, y, z);
-                if (packed != 0) {
-                    this.field.setPacked(x, y, z, 0);
-                    this.propagator.decreased().add(BlockPos.asLong(x, y, z));
-                    this.propagator.enqueueDecrease(BlockPos.asLong(x, y, z), packed);
-                }
-            });
+            SectionBorders.forEachFaceVoxel(nx, ny, nz, dir, this.repairVisitor);
 
             this.propagator.processDecrease();
             this.seeder.reseedEmitters(this.propagator.decreased());
@@ -178,7 +180,7 @@ public final class ColorLightEngine {
             int nz = sectionZ + dir.getStepZ();
             if (ColorStorage.get(SectionPos.asLong(nx, ny, nz)) == null) continue;
 
-            SectionBorders.forEachFaceVoxel(nx, ny, nz, dir, this.visitor);
+            SectionBorders.forEachFaceVoxel(nx, ny, nz, dir, this.propagateVisitor);
         }
     }
 

@@ -1,5 +1,7 @@
 package me.kall.lighto.ui.quick;
 
+import me.kall.lighto.ui.widget.ColorPresets;
+import me.kall.lighto.table.BlockIds;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.graphics.drawable.ShapeDrawable;
 import icyllis.modernui.view.Gravity;
@@ -8,8 +10,6 @@ import me.kall.lighto.edit.EditorState;
 import me.kall.lighto.edit.LightColorEditSession;
 import me.kall.lighto.edit.LightColorRecord;
 import me.kall.lighto.edit.LightColorRecordFactory;
-import me.kall.lighto.table.ColorLightColors;
-import me.kall.lighto.table.LightColorTable;
 import me.kall.lighto.ui.editor.LightColorEditor;
 import me.kall.narutoui.mui.background.MuiBackground;
 import me.kall.narutoui.mui.layout.MuiControls;
@@ -38,10 +38,6 @@ import java.util.Locale;
 public final class LightoQuickPanel {
     private static final int PANEL_WIDTH_DP = 312;
     private static final int SPREAD_STEPS = 200;
-    private static final int[] PRESETS = {
-            0xFFFFFF, 0xFFE0B0, 0xFFB060, 0xFF6B4A,
-            0x9FE8FF, 0x7FE0C0, 0xB48CFF, 0xFF7FA8
-    };
 
     private LightoQuickPanel() {
     }
@@ -121,7 +117,7 @@ public final class LightoQuickPanel {
             this.root.addView(panel, panelParams);
 
             panel.addView(MuiControls.heading(context, theme, block.getName().getString(), 14, theme.onSurface()), MuiControls.wrap());
-            panel.addView(MuiControls.text(context, theme, ColorLightColors.idOf(block), 10, theme.onSurfaceVariant()), MuiControls.wrap());
+            panel.addView(MuiControls.text(context, theme, BlockIds.idOf(block), 10, theme.onSurfaceVariant()), MuiControls.wrap());
 
             panel.addView(MuiControls.text(context, theme,
                     MuiLocalization.get("lighto.quick.emission", record.emission()), 10, theme.onSurfaceVariant()), MuiControls.wrap());
@@ -137,7 +133,7 @@ public final class LightoQuickPanel {
             int initialArgb = 0xFF000000 | (record.hasEmitter() ? record.emitterRgb() : 0xFFFFFF);
             this.picker = new MuiColorPicker(context, theme, initialArgb)
                     .alpha(false)
-                    .presets(PRESETS)
+                    .presets(ColorPresets.presets())
                     .recent(EditorState.recentColors())
                     .onChanged(argb -> this.session.setEmitterColor(this.block, argb & 0xFFFFFF), 50L)
                     // Swatch clicks report a commit only; without applying it here a preset would
@@ -168,14 +164,6 @@ public final class LightoQuickPanel {
                         Panel.this.session.setEmitterColor(Panel.this.block, Panel.this.picker.color() & 0xFFFFFF);
                     }
                     Panel.this.session.setSpread(Panel.this.block, progress / 100.0F);
-                }
-
-                @Override
-                public void onStartTrackingTouch(SeekBar seekBar) {
-                }
-
-                @Override
-                public void onStopTrackingTouch(SeekBar seekBar) {
                 }
             });
             body.addView(this.spreadBar, MuiControls.fill());
