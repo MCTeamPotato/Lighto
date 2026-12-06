@@ -278,10 +278,7 @@ public final class ColorLightEngine {
         int b = ColorChunk.blue(seed);
 
         int current = this.getPacked(x, y, z);
-        int merged = ColorChunk.pack(
-                Math.max(ColorChunk.red(current), r),
-                Math.max(ColorChunk.green(current), g),
-                Math.max(ColorChunk.blue(current), b));
+        int merged = ColorChunk.pack(Math.max(ColorChunk.red(current), r), Math.max(ColorChunk.green(current), g), Math.max(ColorChunk.blue(current), b));
 
         if (merged != current) {
             this.setPacked(x, y, z, merged);
@@ -453,6 +450,10 @@ public final class ColorLightEngine {
         }
     }
 
+    private final VoxelVisitor visitor = (x, y, z) -> {
+        if (this.getPacked(x, y, z) != 0) this.increases.enqueue(BlockPos.asLong(x, y, z));
+    };
+
     private void enqueueNeighbourBorders(int sectionX, int sectionY, int sectionZ) {
         for (Direction dir : DIRECTIONS) {
             int nx = sectionX + dir.getStepX();
@@ -460,9 +461,7 @@ public final class ColorLightEngine {
             int nz = sectionZ + dir.getStepZ();
             if (ColorStorage.get(SectionPos.asLong(nx, ny, nz)) == null) continue;
 
-            this.forEachFaceVoxel(nx, ny, nz, dir, (x, y, z) -> {
-                if (this.getPacked(x, y, z) != 0) this.increases.enqueue(BlockPos.asLong(x, y, z));
-            });
+            this.forEachFaceVoxel(nx, ny, nz, dir, visitor);
         }
     }
 

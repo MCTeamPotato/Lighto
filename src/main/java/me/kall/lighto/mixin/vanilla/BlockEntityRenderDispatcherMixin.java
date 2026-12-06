@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import me.kall.lighto.LightoSettings;
-import me.kall.lighto.compat.ShadowPass;
+import me.kall.lighto.compat.oculus.OculusCompat;
 import me.kall.lighto.render.Chroma;
 import me.kall.lighto.render.ChromaContext;
 import me.kall.lighto.render.ChromaSampler;
@@ -39,7 +39,7 @@ public abstract class BlockEntityRenderDispatcherMixin {
 
     @WrapMethod(method = "render")
     private <E extends BlockEntity> void lighto$wrapBuffer(E blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, @NotNull Operation<Void> original) {
-        boolean skipShadow = LightoSettings.enabled && !LightoSettings.tintShadowPass && ShadowPass.isRenderingShadowPass();
+        boolean skipShadow = LightoSettings.enabled && !LightoSettings.tintShadowPass && OculusCompat.shadowing();
         original.call(blockEntity, partialTick, poseStack, (!LightoSettings.tintEntities || bufferSource == null || skipShadow) ? bufferSource : (MultiBufferSource) renderType -> ChromaVertexConsumer.wrap(bufferSource.getBuffer(renderType), ChromaContext.entityTint()));
     }
 }

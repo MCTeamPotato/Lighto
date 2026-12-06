@@ -1,7 +1,7 @@
 package me.kall.lighto.mixin;
 
 import com.llamalad7.mixinextras.MixinExtrasBootstrap;
-import net.minecraftforge.fml.loading.FMLLoader;
+import me.kall.lighto.compat.Integration;
 import org.jetbrains.annotations.NotNull;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -21,18 +21,10 @@ public class LightoMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClass, @NotNull String mixinClass) {
-        if (mixinClass.startsWith(EMBEDDIUM_MIXINS)) return isLoaded("embeddium");
-        if (mixinClass.startsWith(CHEAP_LIGHTING_MIXINS)) return isLoaded("cheaplighting");
+        if (mixinClass.startsWith(EMBEDDIUM_MIXINS)) return Integration.EMBEDDIUM;
+        if (mixinClass.startsWith(CHEAP_LIGHTING_MIXINS)) return Integration.CHEAP_LIGHTING;
 
         return true;
-    }
-
-    private static boolean isLoaded(String modId) {
-        try {
-            return FMLLoader.getLoadingModList().getModFileById(modId) != null;
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 
     @Override public String getRefMapperConfig() { return null; }

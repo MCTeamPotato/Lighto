@@ -12,8 +12,7 @@ import me.kall.lighto.color.ColorLightEngine;
 import me.kall.lighto.color.ColorStorage;
 import me.kall.lighto.color.LightColorStore;
 import me.kall.lighto.color.LightColorTable;
-import me.kall.lighto.compat.DynamicLights;
-import me.kall.lighto.compat.MeshInvalidator;
+import me.kall.lighto.compat.cheaplighting.DynamicLights;
 import me.kall.lighto.editor.LightColorEditSession;
 import me.kall.lighto.editor.LightoQuickPanel;
 import net.minecraft.Util;
@@ -65,7 +64,7 @@ public final class LightoClient {
     private static final LongOpenHashSet QUEUED_SCANS = new LongOpenHashSet();
     private static final Long2ObjectOpenHashMap<LevelChunk> PENDING_SCANS = new Long2ObjectOpenHashMap<>();
 
-    /** Sections left over by a column that unloaded; their neighbours still hold its light. */
+    /** Sections left over by a column that unloaded; their neighbors still hold its light. */
     private static final LongArrayFIFOQueue REPAIR_QUEUE = new LongArrayFIFOQueue();
 
     private static final long WORLD_BUDGET_NANOS = 4_000_000L;
@@ -219,13 +218,13 @@ public final class LightoClient {
         }
 
         for (Map.Entry<Long, ColorChunk> entry : ColorStorage.entries()) {
-            MeshInvalidator.invalidate(entry.getKey());
+            invalidate(entry.getKey());
         }
 
         // Dynamic light tint is baked in the same way, and the snapshot is the only record of
         // where it landed: clear() queues exactly those sections instead of dropping them.
         DynamicLights.clear();
-        DynamicLights.drainDirty(MeshInvalidator::invalidate);
+        DynamicLights.drainDirty(LightoClient::invalidate);
 
         REBUILDS.clear();
         PENDING.clear();
@@ -367,7 +366,7 @@ public final class LightoClient {
         while (budget-- > 0 && !REBUILDS.isEmpty()) {
             long key = REBUILDS.dequeueLong();
             PENDING.remove(key);
-            MeshInvalidator.invalidate(key);
+            invalidate(key);
         }
     }
 
@@ -390,6 +389,23 @@ public final class LightoClient {
      */
     private static void enqueueDynamic(long sectionKey) {
         if (PENDING.add(sectionKey)) REBUILDS.enqueue(sectionKey);
+    }
+
+    /**
+     * Schedules a rebuild of the given section.
+     *
+     * <p>Embeddium overwrites {@code LevelRenderer#setSectionDirty(int, int, int, boolean)} to
+     * forward into {@code SodiumWorldRenderer#scheduleRebuildForChunk}, and the three-argument
+     * {@code setSectionDirty} is just a delegate to it, so the vanilla call reaches Sodium's
+     * rebuild queue on its own.
+     *
+     * @param sectionKey the packed section position
+     */
+    private static void invalidate(long sectionKey) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+
+        minecraft.levelRenderer.setSectionDirty(SectionPos.x(sectionKey), SectionPos.y(sectionKey), SectionPos.z(sectionKey));
     }
 
     public static void onBlockChanged(BlockPos pos, BlockState oldState, BlockState newState) {

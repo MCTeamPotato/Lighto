@@ -1,12 +1,12 @@
 package me.kall.lighto;
 
 import me.kall.lighto.color.LightColorReloadListener;
+import me.kall.lighto.compat.Integration;
 import me.kall.lighto.compat.embeddium.LightoEmbeddiumOptions;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -41,6 +41,6 @@ public final class LightoClientSetup {
 
     @SubscribeEvent
     public static void clientSetup(@NotNull FMLClientSetupEvent event) {
-        if (ModList.get().isLoaded("embeddium")) event.enqueueWork(LightoEmbeddiumOptions::register);
+        if (Integration.EMBEDDIUM) event.enqueueWork(LightoEmbeddiumOptions::register);
     }
 }

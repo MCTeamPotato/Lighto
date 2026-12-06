@@ -94,9 +94,7 @@ public final class ColorLightColors {
         API_FILTERS.put(block, rgb & 0xFFFFFF);
     }
 
-    static void swap(@NotNull Object2IntMap<Block> newEmitters,
-                     @NotNull Object2IntMap<Block> newFilters,
-                     @NotNull Object2FloatMap<Block> newBrightness) {
+    static void swap(@NotNull Object2IntMap<Block> newEmitters, @NotNull Object2IntMap<Block> newFilters, @NotNull Object2FloatMap<Block> newBrightness) {
         emitters = newEmitters;
         filters = newFilters;
         brightness = newBrightness;

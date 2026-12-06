@@ -1,4 +1,4 @@
-package me.kall.lighto.compat;
+package me.kall.lighto.compat.cheaplighting;
 
 import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
