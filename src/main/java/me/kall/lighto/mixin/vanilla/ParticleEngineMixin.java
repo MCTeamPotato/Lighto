@@ -3,7 +3,7 @@ package me.kall.lighto.mixin.vanilla;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import me.kall.lighto.LightoSettings;
+import me.kall.lighto.config.LightoSettings;
 import me.kall.lighto.render.ChromaSampler;
 import me.kall.lighto.render.ChromaVertexConsumer;
 import net.minecraft.client.Camera;

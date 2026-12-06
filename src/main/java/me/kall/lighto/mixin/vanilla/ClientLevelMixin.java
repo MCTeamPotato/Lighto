@@ -1,6 +1,6 @@
 package me.kall.lighto.mixin.vanilla;
 
-import me.kall.lighto.LightoClient;
+import me.kall.lighto.client.LightoRuntime;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientLevelMixin {
     @Inject(method = "setBlocksDirty", at = @At("HEAD"))
     private void lighto$onBlocksDirty(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo callback) {
-        LightoClient.onBlockChanged(pos, oldState, newState);
+        LightoRuntime.onBlockChanged(pos, oldState, newState);
     }
 }

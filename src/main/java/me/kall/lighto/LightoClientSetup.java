@@ -1,6 +1,9 @@
 package me.kall.lighto;
 
-import me.kall.lighto.color.LightColorReloadListener;
+import me.kall.lighto.client.LightoKeys;
+import me.kall.lighto.config.LightoConfig;
+import me.kall.lighto.config.LightoSettings;
+import me.kall.lighto.table.LightColorReloadListener;
 import me.kall.lighto.compat.Integration;
 import me.kall.lighto.compat.embeddium.LightoEmbeddiumOptions;
 import net.minecraftforge.api.distmarker.Dist;

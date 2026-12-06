@@ -2,7 +2,7 @@ package me.kall.lighto.compat.cheaplighting;
 
 import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import me.kall.lighto.color.ColorChunk;
+import me.kall.lighto.light.ColorChunk;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;

@@ -3,7 +3,7 @@ package me.kall.lighto.mixin.vanilla;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
-import me.kall.lighto.LightoSettings;
+import me.kall.lighto.config.LightoSettings;
 import me.kall.lighto.compat.oculus.OculusCompat;
 import me.kall.lighto.render.Chroma;
 import me.kall.lighto.render.ChromaContext;

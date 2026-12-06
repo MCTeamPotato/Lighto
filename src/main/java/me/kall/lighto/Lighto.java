@@ -1,6 +1,8 @@
 package me.kall.lighto;
 
-import me.kall.lighto.editor.LightColorEditor;
+import me.kall.lighto.client.ClientHooks;
+import me.kall.lighto.config.LightoConfig;
+import me.kall.lighto.ui.editor.LightColorEditor;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.fml.ModList;
@@ -17,6 +19,8 @@ public final class Lighto {
         if (FMLEnvironment.dist != Dist.CLIENT) return;
 
         System.out.println("Naruto once said, let there be light. And there is Lighto.");
+
+        ClientHooks.register();
 
         context.registerConfig(ModConfig.Type.CLIENT, LightoConfig.SPEC);
 

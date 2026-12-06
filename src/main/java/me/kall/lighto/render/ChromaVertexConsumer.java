@@ -1,7 +1,7 @@
 package me.kall.lighto.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import me.kall.lighto.LightoSettings;
+import me.kall.lighto.config.LightoSettings;
 import org.jetbrains.annotations.NotNull;
 
 public final class ChromaVertexConsumer implements VertexConsumer {

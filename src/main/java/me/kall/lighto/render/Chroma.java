@@ -1,8 +1,8 @@
 package me.kall.lighto.render;
 
-import me.kall.lighto.LightoSettings;
-import me.kall.lighto.color.ColorChunk;
-import me.kall.lighto.color.ColorStorage;
+import me.kall.lighto.config.LightoSettings;
+import me.kall.lighto.light.ColorChunk;
+import me.kall.lighto.light.ColorStorage;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
 

@@ -2,8 +2,8 @@ package me.kall.lighto.mixin.embeddium;
 
 import me.jellysquid.mods.sodium.client.world.WorldSlice;
 import me.jellysquid.mods.sodium.client.world.cloned.ChunkRenderContext;
-import me.kall.lighto.color.ColorChunk;
-import me.kall.lighto.color.ColorStorage;
+import me.kall.lighto.light.ColorChunk;
+import me.kall.lighto.light.ColorStorage;
 import me.kall.lighto.render.ChromaView;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;

@@ -2,8 +2,8 @@ package me.kall.lighto.render;
 
 import me.jellysquid.mods.sodium.client.model.light.data.QuadLightData;
 import me.jellysquid.mods.sodium.client.model.quad.ModelQuadView;
-import me.kall.lighto.LightoSettings;
-import me.kall.lighto.color.ColorChunk;
+import me.kall.lighto.config.LightoSettings;
+import me.kall.lighto.light.ColorChunk;
 import me.kall.lighto.compat.cheaplighting.DynamicLights;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
