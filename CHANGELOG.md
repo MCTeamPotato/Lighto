@@ -1,3 +1,23 @@
+# 1.1.2
+
+Colors for 79 more mods out of the box, a suggestion path that no longer reads blank placeholder sprites, and two small fixes.
+
+### Added
+
+- **Bundled colors for 79 mods, 1,773 emitter entries.** Every table was generated from the mod's own block textures and is loaded through the same `assets/*/lighto/*.json` path as the built-in one, so a pack running any of these mods — Botania's glimmering flowers, Simply Light's illuminants, Tinkers' and Thermal's molten blocks that have a block model, additional lanterns, and so on — gets colored light without touching a config. Entries for mods that are not installed are ignored quietly, so the extra tables cost nothing on a small instance.
+- **`scripts/gen_mod_light_colors.py`.** Reads `lighto_light_emission.json` (dumped by the new `LightEmissionDetection` dev helper), resolves each emitting block to a texture through its blockstate → model chain, weights the pixels by `saturation² × value × alpha` — the same weighting the in-game suggestion uses — normalizes the result, softens saturation by 0.8 and writes one JSON per namespace. `--mode merge` (the default) only adds missing entries, so a hand-tuned table survives a re-run; `--pick brightest` uses the brightest texture of the model instead of its particle sprite, and `--verbose` prints the texture chosen for every block.
+- **11 vanilla emitters that were missing**, among them the sculk sensor, calibrated sculk sensor and catalyst, sea pickle, nether portal, ender chest, dragon egg and `light`. `redstone_ore` and `deepslate_redstone_ore` share the red of the torch and lamp.
+
+### Changed
+
+- **A suggestion is no longer taken from a blank sprite.** Blocks drawn by a block entity point their particle texture at a fully transparent placeholder, so the averaging saw zero pixels and fell back to a warm white — Twilight Forest's moonworm, for example, suggested a flesh tone. The suggestion now falls back to `textures/block/<block path>.png` from the resource pack, and returns no suggestion at all when neither texture has a visible pixel, instead of a misleading neutral one.
+- **Unknown blocks in a color table no longer warn per entry.** With tables for 79 optional mods in the jar, an instance running only a few of them logged a warning for every unused entry on each resource reload — around 1,500 lines. The count is now reported once at debug level.
+
+### Fixed
+
+- **Toggling colored light always runs outside the caller's stack.** `LightoRuntime.onEnabledChanged` now hands the rescan and mesh invalidation to `Minecraft#execute` unconditionally. A call on the client thread used to run the whole rebuild inline, in the middle of whatever triggered the change.
+- **Closing the full editor opened from the quick panel returns to the game.** The panel passed the current screen as the editor's parent, but the panel can be opened over the HUD where that screen is not where the player came from; the editor now opens without a parent screen.
+
 # 1.1.1
 
 Internal structure pass. No config, command, resource-pack or rendering behavior changes.
