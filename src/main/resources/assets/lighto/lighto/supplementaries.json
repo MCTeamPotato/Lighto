@@ -1,0 +1,17 @@
+{
+  "colors": {
+    "supplementaries:blackstone_lamp": "#ffd2a7",
+    "supplementaries:clock_block": "#ffd764",
+    "supplementaries:deepslate_lamp": "#ffc795",
+    "supplementaries:end_stone_lamp": "#ffa9d5",
+    "supplementaries:fire_pit": "#ffbb9f",
+    "supplementaries:sconce": "#ffd14e",
+    "supplementaries:sconce_green": "#c0ffb7",
+    "supplementaries:sconce_lever": "#ffd14e",
+    "supplementaries:sconce_soul": "#94ffef",
+    "supplementaries:sconce_wall": "#ffd14e",
+    "supplementaries:sconce_wall_green": "#c0ffb7",
+    "supplementaries:sconce_wall_soul": "#94ffef",
+    "supplementaries:stone_lamp": "#ffe8ba"
+  }
+}

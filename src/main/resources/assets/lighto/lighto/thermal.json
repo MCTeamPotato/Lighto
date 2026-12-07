@@ -1,0 +1,14 @@
+{
+  "colors": {
+    "thermal:lumium_activator_rail": "#ffb980",
+    "thermal:lumium_crossover_rail": "#ffdf91",
+    "thermal:lumium_detector_rail": "#ffcd8a",
+    "thermal:lumium_powered_rail": "#ffca6d",
+    "thermal:lumium_rail": "#ffdf93",
+    "thermal:prismarine_activator_rail": "#ffc5b4",
+    "thermal:prismarine_crossover_rail": "#b4ffe8",
+    "thermal:prismarine_detector_rail": "#f9ffe7",
+    "thermal:prismarine_powered_rail": "#ffd576",
+    "thermal:prismarine_rail": "#b6ffe8"
+  }
+}

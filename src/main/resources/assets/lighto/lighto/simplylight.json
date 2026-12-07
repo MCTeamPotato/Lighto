@@ -1,0 +1,16 @@
+{
+  "colors": {
+    "simplylight:illuminant_blue_block_on": "#7c9dff",
+    "simplylight:illuminant_brown_block_on": "#ffc15e",
+    "simplylight:illuminant_cyan_block_on": "#81daff",
+    "simplylight:illuminant_green_block_on": "#9dff87",
+    "simplylight:illuminant_light_blue_block_on": "#98e9ff",
+    "simplylight:illuminant_lime_block_on": "#b0ff58",
+    "simplylight:illuminant_magenta_block_on": "#ee70ff",
+    "simplylight:illuminant_orange_block_on": "#ffc14f",
+    "simplylight:illuminant_pink_block_on": "#ffc4ff",
+    "simplylight:illuminant_purple_block_on": "#da8aff",
+    "simplylight:illuminant_red_block_on": "#ff6161",
+    "simplylight:illuminant_yellow_block_on": "#ffff68"
+  }
+}

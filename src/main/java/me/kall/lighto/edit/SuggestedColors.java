@@ -3,11 +3,18 @@ package me.kall.lighto.edit;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Color;
+import java.awt.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Optional;
 
 /**
  * Derives a suggested light color from a block's particle texture.
@@ -17,6 +24,11 @@ import java.awt.Color;
  * normalized so its brightest channel reaches 255: the engine seeds each channel with
  * {@code emission × channel / 255 × spread}, so a dark suggestion would silently shorten how far
  * the color travels.
+ *
+ * <p>Blocks drawn by a block entity point their particle texture at a blank sprite, so when the
+ * sprite carries no visible pixel the texture named after the block is read straight from the
+ * resource pack instead. When that is missing too, no suggestion is made at all rather than a
+ * misleading neutral one.
  *
  * <p>When the weighted saturation is too low the texture has no usable hue, and a warm white is
  * returned with {@code confident == false}; callers should not apply those in bulk.
@@ -35,6 +47,9 @@ public final class SuggestedColors {
     public record Suggestion(int rgb, boolean confident) {
     }
 
+    private record Stats(double weight, double saturation, double red, double green, double blue) {
+    }
+
     private SuggestedColors() {
     }
 
@@ -42,12 +57,30 @@ public final class SuggestedColors {
      * Suggests a color for a block.
      *
      * @param block the block
-     * @return the suggestion, or {@code null} when the block has no readable particle texture
+     * @return the suggestion, or {@code null} when the block has no readable texture
      */
     public static @Nullable Suggestion suggest(@NotNull Block block) {
         NativeImage image = particleImage(block);
         if (image == null) return null;
 
+        Stats stats = scan(image);
+        if (stats == null) {
+            NativeImage named = namedImage(block);
+            if (named == null) return null;
+
+            try {
+                stats = scan(named);
+            } finally {
+                named.close();
+            }
+            if (stats == null) return null;
+        }
+
+        int rgb = normalize(stats.red() / stats.weight(), stats.green() / stats.weight(), stats.blue() / stats.weight());
+        return new Suggestion(stats.saturation() < MIN_SATURATION ? WARM_WHITE : rgb, stats.saturation() >= MIN_SATURATION);
+    }
+
+    private static @Nullable Stats scan(@NotNull NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
         if (width <= 0 || height <= 0) return null;
@@ -81,11 +114,8 @@ public final class SuggestedColors {
             }
         }
 
-        if (weightSum < 1.0E-4D) return new Suggestion(WARM_WHITE, false);
-
-        int rgb = normalize(red / weightSum, green / weightSum, blue / weightSum);
-        float saturation = (float) (saturationSum / weightSum);
-        return new Suggestion(saturation < MIN_SATURATION ? WARM_WHITE : rgb, saturation >= MIN_SATURATION);
+        if (weightSum < 1.0E-4D) return null;
+        return new Stats(weightSum, saturationSum / weightSum, red, green, blue);
     }
 
     /**
@@ -116,6 +146,29 @@ public final class SuggestedColors {
     public static @Nullable NativeImage particleImage(@NotNull Block block) {
         TextureAtlasSprite sprite = particleSprite(block);
         return sprite == null ? null : sprite.contents().getOriginalImage();
+    }
+
+    /**
+     * Reads {@code assets/<namespace>/textures/block/<block path>.png} for blocks whose particle
+     * sprite is a blank placeholder, such as blocks drawn by a block entity.
+     *
+     * @param block the block
+     * @return the image, which the caller owns and must close, or {@code null} when it is missing
+     */
+    private static @Nullable NativeImage namedImage(@NotNull Block block) {
+        ResourceLocation id = ForgeRegistries.BLOCKS.getKey(block);
+        if (id == null) return null;
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "textures/block/" + id.getPath() + ".png");
+
+        ResourceManager manager = Minecraft.getInstance().getResourceManager();
+        Optional<Resource> resource = manager.getResource(texture);
+        if (resource.isEmpty()) return null;
+
+        try (InputStream stream = resource.get().open()) {
+            return NativeImage.read(stream);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     private static int normalize(double red, double green, double blue) {

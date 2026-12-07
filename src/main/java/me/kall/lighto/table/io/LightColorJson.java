@@ -49,6 +49,7 @@ public final class LightColorJson {
     private static void readMap(@NotNull JsonObject json, String key, @NotNull LightColorLayer layer, boolean emitter) {
         if (!json.has(key) || !json.get(key).isJsonObject()) return;
 
+        int unknown = 0;
         for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject(key).entrySet()) {
             String id = entry.getKey();
             JsonElement value = entry.getValue();
@@ -79,7 +80,8 @@ public final class LightColorJson {
 
             Block block = BlockIds.byId(id);
             if (block == null) {
-                LOGGER.warn("Skipping '{}': unknown block", id);
+                // Tables for optional mods are shipped with the mod, so a missing block is normal.
+                unknown++;
                 continue;
             }
 
@@ -98,6 +100,8 @@ public final class LightColorJson {
             if (emitter) layer.putEmitter(block, parsed);
             else layer.putFilter(block, parsed);
         }
+
+        if (unknown > 0) LOGGER.debug("Ignored {} '{}' entries whose blocks are not loaded", unknown, key);
     }
 
     private static @Nullable LightColorEntry parseEntry(@NotNull JsonElement value) {

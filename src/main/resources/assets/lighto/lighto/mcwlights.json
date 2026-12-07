@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "mcwlights:acacia_ceiling_fan_light": "#ffa371",
+    "mcwlights:birch_ceiling_fan_light": "#ffeab0",
+    "mcwlights:chain_lantern": "#ffc28b",
+    "mcwlights:chain_wall_lantern": "#ffc28b",
+    "mcwlights:cherry_ceiling_fan_light": "#ffcbbc",
+    "mcwlights:copper_chandelier": "#ff9d7d",
+    "mcwlights:copper_small_chandelier": "#ff9d7d",
+    "mcwlights:crimson_ceiling_fan_light": "#ffa1b8",
+    "mcwlights:dark_oak_ceiling_fan_light": "#ffbf79",
+    "mcwlights:golden_chandelier": "#ffd855",
+    "mcwlights:golden_small_chandelier": "#ffd855",
+    "mcwlights:iron_chandelier": "#c0d1ff",
+    "mcwlights:iron_small_chandelier": "#c0d1ff",
+    "mcwlights:jungle_ceiling_fan_light": "#ffc799",
+    "mcwlights:mangrove_ceiling_fan_light": "#ff9585",
+    "mcwlights:oak_ceiling_fan_light": "#ffd797",
+    "mcwlights:spruce_ceiling_fan_light": "#ffcc8a",
+    "mcwlights:striped_lantern": "#ffbc87",
+    "mcwlights:striped_wall_lantern": "#ffbc87",
+    "mcwlights:tavern_lantern": "#ffc393",
+    "mcwlights:tavern_wall_lantern": "#ffc393",
+    "mcwlights:warped_ceiling_fan_light": "#9affed"
+  }
+}

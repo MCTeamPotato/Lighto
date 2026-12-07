@@ -1,0 +1,15 @@
+{
+  "colors": {
+    "ars_nouveau:arcane_core": "#ffd9cb",
+    "ars_nouveau:brazier_relay": "#c8acff",
+    "ars_nouveau:drygmy_stone": "#b8ffd6",
+    "ars_nouveau:magic_fire": "#ff9d95",
+    "ars_nouveau:relay": "#ffd4b9",
+    "ars_nouveau:relay_collector": "#ffd4b9",
+    "ars_nouveau:relay_deposit": "#ffd4b9",
+    "ars_nouveau:relay_splitter": "#ffd4b9",
+    "ars_nouveau:relay_warp": "#ffd4b9",
+    "ars_nouveau:source_gem_block": "#d279ff",
+    "ars_nouveau:volcanic_sourcelink": "#ffde95"
+  }
+}

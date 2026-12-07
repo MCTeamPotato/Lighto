@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "biomesoplenty:anomaly": "#fdfaff",
+    "biomesoplenty:blackstone_bulb": "#a53dff",
+    "biomesoplenty:burning_blossom": "#ffb154",
+    "biomesoplenty:glowflower": "#7fffdf",
+    "biomesoplenty:glowing_moss_block": "#70c6ff",
+    "biomesoplenty:glowing_moss_carpet": "#70c6ff",
+    "biomesoplenty:glowshroom": "#72abff",
+    "biomesoplenty:glowworm_silk": "#6cccff",
+    "biomesoplenty:glowworm_silk_strand": "#6cccff",
+    "biomesoplenty:large_rose_quartz_bud": "#ff6c90",
+    "biomesoplenty:medium_rose_quartz_bud": "#ff6a8f",
+    "biomesoplenty:potted_burning_blossom": "#ffb154",
+    "biomesoplenty:potted_glowflower": "#7fffdf",
+    "biomesoplenty:potted_glowshroom": "#76afff",
+    "biomesoplenty:potted_rainbow_birch_sapling": "#fff6a0",
+    "biomesoplenty:rainbow_birch_leaves": "#fff19f",
+    "biomesoplenty:rainbow_birch_sapling": "#fff6a0",
+    "biomesoplenty:rose_quartz_block": "#ff7291",
+    "biomesoplenty:rose_quartz_cluster": "#ff6d90",
+    "biomesoplenty:small_rose_quartz_bud": "#ff608b",
+    "biomesoplenty:spider_egg": "#ff4f4d",
+    "biomesoplenty:wispjelly": "#e1fffb"
+  }
+}

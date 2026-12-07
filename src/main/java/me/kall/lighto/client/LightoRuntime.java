@@ -82,39 +82,30 @@ public final class LightoRuntime {
      * @param enabled the new state, already written to {@link LightoSettings#enabled}
      */
     static void onEnabledChanged(boolean enabled) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (!minecraft.isSameThread()) {
-            minecraft.execute(() -> applyEnabled(enabled));
-            return;
-        }
-        applyEnabled(enabled);
-    }
+        Minecraft.getInstance().execute(() -> {
+            ColorLightEngine current = engine;
+            if (current == null) {
+                ColorStorage.clear();
+                return;
+            }
 
-    private static void applyEnabled(boolean enabled) {
-        ColorLightEngine current = engine;
-        if (current == null) {
-            ColorStorage.clear();
-            return;
-        }
+            if (enabled) {
+                rescan();
+                return;
+            }
 
-        if (enabled) {
-            rescan();
-            return;
-        }
+            for (Map.Entry<Long, ColorChunk> entry : ColorStorage.entries()) MeshRebuilder.invalidate(entry.getKey());
 
-        for (Map.Entry<Long, ColorChunk> entry : ColorStorage.entries()) {
-            MeshRebuilder.invalidate(entry.getKey());
-        }
+            // Dynamic light tint is baked in the same way, and the snapshot is the only record of
+            // where it landed: clear() queues exactly those sections instead of dropping them.
+            DynamicChroma.get().clear();
+            DynamicChroma.get().drainDirty(MeshRebuilder::invalidate);
 
-        // Dynamic light tint is baked in the same way, and the snapshot is the only record of
-        // where it landed: clear() queues exactly those sections instead of dropping them.
-        DynamicChroma.get().clear();
-        DynamicChroma.get().drainDirty(MeshRebuilder::invalidate);
-
-        MeshRebuilder.reset();
-        ChunkWorkQueue.resetWorldQueue();
-        current.clear();
-        BlockRefresher.resetRefresh();
+            MeshRebuilder.reset();
+            ChunkWorkQueue.resetWorldQueue();
+            current.clear();
+            BlockRefresher.resetRefresh();
+        });
     }
 
     /**

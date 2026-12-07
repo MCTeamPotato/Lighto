@@ -1,0 +1,20 @@
+{
+  "colors": {
+    "everythingcopper:copper_lantern": "#ffaa7f",
+    "everythingcopper:copper_soul_lantern": "#ffd9bf",
+    "everythingcopper:exposed_copper_lantern": "#ffc88d",
+    "everythingcopper:exposed_copper_soul_lantern": "#adfff5",
+    "everythingcopper:oxidized_copper_lantern": "#f5ffb6",
+    "everythingcopper:oxidized_copper_soul_lantern": "#85fff5",
+    "everythingcopper:waxed_copper_lantern": "#ffaa7f",
+    "everythingcopper:waxed_copper_soul_lantern": "#ffd9bf",
+    "everythingcopper:waxed_exposed_copper_lantern": "#ffc88d",
+    "everythingcopper:waxed_exposed_copper_soul_lantern": "#adfff5",
+    "everythingcopper:waxed_oxidized_copper_lantern": "#f5ffb6",
+    "everythingcopper:waxed_oxidized_copper_soul_lantern": "#85fff5",
+    "everythingcopper:waxed_weathered_copper_lantern": "#ffd98d",
+    "everythingcopper:waxed_weathered_copper_soul_lantern": "#99ffe7",
+    "everythingcopper:weathered_copper_lantern": "#ffd98d",
+    "everythingcopper:weathered_copper_soul_lantern": "#99ffe7"
+  }
+}

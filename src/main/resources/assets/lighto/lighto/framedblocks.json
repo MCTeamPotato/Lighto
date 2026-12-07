@@ -1,0 +1,10 @@
+{
+  "colors": {
+    "framedblocks:framed_redstone_torch": "#ff8d55",
+    "framedblocks:framed_redstone_wall_torch": "#ff8d55",
+    "framedblocks:framed_soul_torch": "#8dffe9",
+    "framedblocks:framed_soul_wall_torch": "#8dffe9",
+    "framedblocks:framed_torch": "#ffc845",
+    "framedblocks:framed_wall_torch": "#ffc845"
+  }
+}

@@ -205,8 +205,7 @@ public final class LightoQuickPanel {
             resetParams.setMargins(MuiControls.dp(context, 6), 0, 0, 0);
             buttons.addView(reset, resetParams);
 
-            Button full = MuiControls.button(context, theme, "lighto.quick.full_editor", false,
-                    view -> LightColorEditor.open(Minecraft.getInstance().screen, this.block));
+            Button full = MuiControls.button(context, theme, "lighto.quick.full_editor", false, view -> LightColorEditor.open(null, this.block));
             LinearLayout.LayoutParams fullParams = MuiControls.wrap();
             fullParams.setMargins(MuiControls.dp(context, 6), 0, 0, 0);
             buttons.addView(full, fullParams);

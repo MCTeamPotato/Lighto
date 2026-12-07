@@ -1,0 +1,15 @@
+{
+  "colors": {
+    "cataclysm:abyssal_egg": "#ca94ff",
+    "cataclysm:altar_of_abyss": "#9652ff",
+    "cataclysm:altar_of_amethyst": "#ff9991",
+    "cataclysm:altar_of_void": "#ffa4f0",
+    "cataclysm:emp": "#ffa382",
+    "cataclysm:ignitium_block": "#ffb151",
+    "cataclysm:melting_netherrack": "#ff9475",
+    "cataclysm:void_crystal": "#9943ff",
+    "cataclysm:void_infused_end_stone_bricks": "#b874ff",
+    "cataclysm:void_lantern_block": "#9d4cff",
+    "cataclysm:void_stone": "#9741ff"
+  }
+}

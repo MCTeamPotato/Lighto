@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "tconstruct:blazewood": "#ff8572",
+    "tconstruct:blazewood_fence": "#ff8572",
+    "tconstruct:blazewood_slab": "#ff8572",
+    "tconstruct:blazewood_stairs": "#ff8572",
+    "tconstruct:earth_slime_crystal_cluster": "#b5ffac",
+    "tconstruct:ender_slime_crystal_cluster": "#be69ff",
+    "tconstruct:glow": "#fffdb0",
+    "tconstruct:ichor_enderbark_roots": "#ffad3d",
+    "tconstruct:ichor_slime_crystal_cluster": "#ff9145",
+    "tconstruct:large_earth_slime_crystal_bud": "#b5ffab",
+    "tconstruct:large_ender_slime_crystal_bud": "#bb66ff",
+    "tconstruct:large_ichor_slime_crystal_bud": "#ff8e42",
+    "tconstruct:large_sky_slime_crystal_bud": "#adfffd",
+    "tconstruct:medium_earth_slime_crystal_bud": "#b5ffad",
+    "tconstruct:medium_ender_slime_crystal_bud": "#b863ff",
+    "tconstruct:medium_ichor_slime_crystal_bud": "#ff8f45",
+    "tconstruct:medium_sky_slime_crystal_bud": "#affffe",
+    "tconstruct:sky_slime_crystal_cluster": "#adfffd",
+    "tconstruct:small_earth_slime_crystal_bud": "#b0ffa5",
+    "tconstruct:small_ender_slime_crystal_bud": "#b55bff",
+    "tconstruct:small_ichor_slime_crystal_bud": "#ff893b",
+    "tconstruct:small_sky_slime_crystal_bud": "#a6fffd"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "colors": {
+    "twilightforest:antibuilder": "#d9d66a",
+    "twilightforest:blue_force_field": "#5fd6ff",
+    "twilightforest:encased_fire_jet": "#ffd06a",
+    "twilightforest:firefly": "#b8ff4a",
+    "twilightforest:firefly_jar": "#b8ff4a",
+    "twilightforest:firefly_particle_spawner": "#b8ff4a",
+    "twilightforest:green_force_field": "#8ce840",
+    "twilightforest:huge_mushgloom": "#eef7c8",
+    "twilightforest:huge_mushgloom_stem": "#bdb77f",
+    "twilightforest:moonworm": "#d6f58c",
+    "twilightforest:mushgloom": "#c9c07a",
+    "twilightforest:orange_force_field": "#ff6a20",
+    "twilightforest:pink_force_field": "#ff3fa2",
+    "twilightforest:reappearing_block": "#e2d96e",
+    "twilightforest:trollber": "#d8f08a",
+    "twilightforest:twilight_portal": "#63d6c0",
+    "twilightforest:violet_force_field": "#a245e8"
+  }
+}
