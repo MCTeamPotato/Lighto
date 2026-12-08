@@ -1,6 +1,9 @@
 package me.kall.lighto.table;
 
 import me.kall.lighto.table.io.LightColorFiles;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +21,7 @@ import java.util.function.Supplier;
 public final class LightColorTable {
     private static volatile LightColorLayer base = new LightColorLayer();
     private static volatile LightColorLayer user = new LightColorLayer();
+    private static volatile Object2IntMap<Block> derived = emptyDerived();
     private static volatile @Nullable Supplier<LightColorLayer> liveUserSource;
     private static final List<Runnable> RELOADED_LISTENERS = new ArrayList<>();
 
@@ -31,6 +35,13 @@ public final class LightColorTable {
         return user;
     }
 
+    /**
+     * @return the colors derived from the installed mods' textures, below every table layer
+     */
+    public static @NotNull Object2IntMap<Block> derived() {
+        return derived;
+    }
+
     public static void setBase(@NotNull LightColorLayer layer) {
         base = layer;
         publish();
@@ -42,8 +53,13 @@ public final class LightColorTable {
     }
 
     public static void setLayers(@NotNull LightColorLayer baseLayer, @NotNull LightColorLayer userLayer) {
+        setLayers(baseLayer, userLayer, derived);
+    }
+
+    public static void setLayers(@NotNull LightColorLayer baseLayer, @NotNull LightColorLayer userLayer, @NotNull Object2IntMap<Block> derivedColors) {
         base = baseLayer;
         user = userLayer;
+        derived = derivedColors;
         publish();
     }
 
@@ -105,5 +121,11 @@ public final class LightColorTable {
     private static void publish() {
         ColorTableMerger.Merged merged = ColorTableMerger.merge(base, user);
         LightColors.publish(new ColorSnapshot(merged.emitters(), merged.filters(), merged.brightness()));
+    }
+
+    private static @NotNull Object2IntMap<Block> emptyDerived() {
+        Object2IntOpenHashMap<Block> map = new Object2IntOpenHashMap<>();
+        map.defaultReturnValue(-1);
+        return map;
     }
 }

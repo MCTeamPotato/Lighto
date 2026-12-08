@@ -26,6 +26,34 @@ public final class ColorTableMerger {
                          Object2FloatMap<Block> brightness) {}
 
     public static @NotNull Merged merge(@NotNull LightColorLayer base, @NotNull LightColorLayer user) {
+        ObjectOpenHashSet<Block> removed = new ObjectOpenHashSet<>();
+        Merged merged = mergeLayers(base, user, removed);
+
+        Object2IntMap<Block> derived = LightColorTable.derived();
+        if (derived.isEmpty() || user.replace()) return merged;
+
+        // Derived colors sit below every layer, and a block the user removed stays removed.
+        for (Object2IntMap.Entry<Block> entry : derived.object2IntEntrySet()) {
+            Block block = entry.getKey();
+            if (removed.contains(block) || merged.emitters().containsKey(block)) continue;
+            merged.emitters().put(block, entry.getIntValue());
+        }
+        return merged;
+    }
+
+    /**
+     * Merges the two layers without the derived colors, so the reload thread can tell which blocks
+     * still need one.
+     *
+     * @param base the resource-pack layer
+     * @param user the user layer
+     * @return the flattened layers
+     */
+    public static @NotNull Merged mergeLayers(@NotNull LightColorLayer base, @NotNull LightColorLayer user) {
+        return mergeLayers(base, user, new ObjectOpenHashSet<>());
+    }
+
+    private static @NotNull Merged mergeLayers(@NotNull LightColorLayer base, @NotNull LightColorLayer user, @NotNull ObjectOpenHashSet<Block> removed) {
         Object2IntOpenHashMap<Block> emitters = new Object2IntOpenHashMap<>();
         Object2FloatOpenHashMap<Block> brightness = new Object2FloatOpenHashMap<>();
         Object2IntOpenHashMap<Block> filters = new Object2IntOpenHashMap<>();
@@ -44,6 +72,7 @@ public final class ColorTableMerger {
             for (Block block : TagExpander.tagBlocks(tag)) {
                 emitters.removeInt(block);
                 brightness.removeFloat(block);
+                removed.add(block);
             }
         }
         for (TagKey<Block> tag : user.removedFilterTags()) {
@@ -59,6 +88,7 @@ public final class ColorTableMerger {
         for (Block block : user.removedEmitters()) {
             emitters.removeInt(block);
             brightness.removeFloat(block);
+            removed.add(block);
         }
         for (Block block : user.removedFilters()) {
             filters.removeInt(block);

@@ -3,14 +3,20 @@ package me.kall.lighto.table;
 import me.kall.lighto.table.io.TagExpander;
 import me.kall.lighto.table.io.LightColorFiles;
 import me.kall.lighto.table.io.LightColorJson;
+import me.kall.lighto.table.io.DerivedEmitters;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,7 +40,7 @@ public final class LightColorReloadListener extends SimplePreparableReloadListen
         return INSTANCE;
     }
 
-    public record Data(LightColorLayer base, LightColorLayer user) {}
+    public record Data(LightColorLayer base, LightColorLayer user, Object2IntMap<Block> derived) {}
 
     @Override
     protected @NotNull Data prepare(@NotNull ResourceManager manager, @NotNull ProfilerFiller profiler) {
@@ -65,7 +71,17 @@ public final class LightColorReloadListener extends SimplePreparableReloadListen
             LOGGER.warn("No light colors were loaded, colored lighting will be disabled");
         }
 
-        return new Data(base, LightColorFiles.read(LightColorFiles.configPath()));
+        LightColorLayer user = LightColorFiles.read(LightColorFiles.configPath());
+
+        // Blocks already covered by a table keep its color; everything else is derived from the
+        // installed mods' own textures, so a pack needs no per-mod JSON at all.
+        TagExpander.invalidateTags();
+        ObjectSet<Block> known = new ObjectOpenHashSet<>(ColorTableMerger.mergeLayers(base, user).emitters().keySet());
+        Object2IntMap<Block> derived = user.replace()
+                ? new Object2IntOpenHashMap<>()
+                : DerivedEmitters.derive(manager, known);
+
+        return new Data(base, user, derived);
     }
 
     @Override
@@ -76,7 +92,7 @@ public final class LightColorReloadListener extends SimplePreparableReloadListen
         LightColorLayer userLayer = liveUser == null ? data.user() : liveUser;
 
         TagExpander.invalidateTags();
-        LightColorTable.setLayers(data.base(), userLayer);
+        LightColorTable.setLayers(data.base(), userLayer, data.derived());
         LightColorTable.notifyReloaded();
     }
 }

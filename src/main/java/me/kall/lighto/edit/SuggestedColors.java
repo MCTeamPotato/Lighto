@@ -1,6 +1,7 @@
 package me.kall.lighto.edit;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import me.kall.lighto.table.TextureColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +12,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.*;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
@@ -19,9 +19,8 @@ import java.util.Optional;
 /**
  * Derives a suggested light color from a block's particle texture.
  *
- * <p>Pixels with enough alpha are averaged with a {@code saturation² × value} weight, which favors
- * the colored parts of a texture over dark outlines and grey highlights. The result is then
- * normalized so its brightest channel reaches 255: the engine seeds each channel with
+ * <p>Pixels with enough alpha are averaged by {@link TextureColors}, and the result is normalized so
+ * its brightest channel reaches 255: the engine seeds each channel with
  * {@code emission × channel / 255 × spread}, so a dark suggestion would silently shorten how far
  * the color travels.
  *
@@ -34,8 +33,6 @@ import java.util.Optional;
  * returned with {@code confident == false}; callers should not apply those in bulk.
  */
 public final class SuggestedColors {
-    private static final int MIN_ALPHA = 16;
-    private static final float MIN_SATURATION = 0.12F;
     private static final int WARM_WHITE = 0xFFE8C8;
 
     /**
@@ -45,9 +42,6 @@ public final class SuggestedColors {
      * @param confident whether the texture had a clear hue
      */
     public record Suggestion(int rgb, boolean confident) {
-    }
-
-    private record Stats(double weight, double saturation, double red, double green, double blue) {
     }
 
     private SuggestedColors() {
@@ -63,59 +57,21 @@ public final class SuggestedColors {
         NativeImage image = particleImage(block);
         if (image == null) return null;
 
-        Stats stats = scan(image);
-        if (stats == null) {
+        TextureColors.Stats stats = TextureColors.Stats.of(image);
+        if (!stats.usable()) {
             NativeImage named = namedImage(block);
             if (named == null) return null;
 
             try {
-                stats = scan(named);
+                stats = TextureColors.Stats.of(named);
             } finally {
                 named.close();
             }
-            if (stats == null) return null;
+            if (!stats.usable()) return null;
         }
 
-        int rgb = normalize(stats.red() / stats.weight(), stats.green() / stats.weight(), stats.blue() / stats.weight());
-        return new Suggestion(stats.saturation() < MIN_SATURATION ? WARM_WHITE : rgb, stats.saturation() >= MIN_SATURATION);
-    }
-
-    private static @Nullable Stats scan(@NotNull NativeImage image) {
-        int width = image.getWidth();
-        int height = image.getHeight();
-        if (width <= 0 || height <= 0) return null;
-
-        float[] hsb = new float[3];
-        double weightSum = 0.0D;
-        double saturationSum = 0.0D;
-        double red = 0.0D;
-        double green = 0.0D;
-        double blue = 0.0D;
-
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int abgr = image.getPixelRGBA(x, y);
-                int alpha = abgr >>> 24;
-                if (alpha < MIN_ALPHA) continue;
-
-                int r = abgr & 0xFF;
-                int g = abgr >> 8 & 0xFF;
-                int b = abgr >> 16 & 0xFF;
-                Color.RGBtoHSB(r, g, b, hsb);
-
-                double weight = hsb[1] * hsb[1] * hsb[2] * (alpha / 255.0D);
-                if (weight <= 0.0D) continue;
-
-                weightSum += weight;
-                saturationSum += hsb[1] * weight;
-                red += r * weight;
-                green += g * weight;
-                blue += b * weight;
-            }
-        }
-
-        if (weightSum < 1.0E-4D) return null;
-        return new Stats(weightSum, saturationSum / weightSum, red, green, blue);
+        boolean confident = stats.saturation() >= TextureColors.MIN_SATURATION;
+        return new Suggestion(confident ? stats.normalized() : WARM_WHITE, confident);
     }
 
     /**
@@ -169,15 +125,5 @@ public final class SuggestedColors {
         } catch (IOException e) {
             return null;
         }
-    }
-
-    private static int normalize(double red, double green, double blue) {
-        double max = Math.max(red, Math.max(green, blue));
-        if (max <= 0.0D) return WARM_WHITE;
-
-        int r = (int) Math.round(red * 255.0D / max);
-        int g = (int) Math.round(green * 255.0D / max);
-        int b = (int) Math.round(blue * 255.0D / max);
-        return r << 16 | g << 8 | b;
     }
 }
