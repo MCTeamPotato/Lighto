@@ -12,7 +12,11 @@ Lighto takes a different route: **brightness is still 100% vanilla.** Lighto onl
 
 **Every light has its own color**
 
-36 vanilla light sources come pre-colored — torches stay neutral white (they're the baseline), soul torches and soul lanterns are cyan, lava and magma are orange, redstone lamps and redstone torches are red, amethyst clusters are violet, respawn anchors are hot pink, all three froglights, crying obsidian, enchanting tables, end rods, beacons, conduits and more.
+49 vanilla light sources come pre-colored — torches stay neutral white (they're the baseline), soul torches and soul lanterns are cyan, lava and magma are orange, redstone lamps, redstone torches and both redstone ores are red, amethyst clusters are violet, respawn anchors are hot pink, all three froglights, sculk sensors and catalysts, sea pickles, crying obsidian, enchanting tables, end rods, beacons, conduits and more.
+
+**Modded lights color themselves**
+
+You don't need a patch for another mod's lamps. On every resource reload Lighto reads each light-emitting block's model, resolves the texture it glows with, and averages it into a hue — so Botania's glimmering flowers, Simply Light's illuminants, a lamp from a mod released tomorrow and the 400 mods of a kitchen-sink pack all come out with their own color. The result is softened to the same pastel range as the built-in table, and anything you set yourself always wins.
 
 **Colored glass actually filters light**
 
@@ -61,6 +65,17 @@ The built-in color table is just a JSON file. Drop your own into any resource pa
 *   Values can be a hex color, or an object with a `brightness` multiplier that controls how far the color travels (it never makes the block brighter).
 *   `null` removes an entry; `replace: true` starts the table from scratch.
 *   Works with modded blocks — if another mod adds a lamp, just give it a color.
+*   Anything you don't list is derived from the block's own texture at load. Write an entry here to override that color, or `null` to force the block back to neutral white.
+
+## How modded support works
+
+Lighto does not ship a table per mod. When the resource pack reloads, it walks the blocks that emit light and have no color yet:
+
+1.  Read the block's blockstate and follow its model, parents included.
+2.  Resolve the model's textures (including `#variable` references) and take the particle texture. If that is a blank placeholder — which is what block-entity models use — fall back to the brightest texture the model references, then to `textures/block/<block path>.png`.
+3.  Average the texture's colored pixels, weight the brighter and more saturated ones higher, and soften the result.
+
+The same code powers "suggest color from texture" in the editor, so the two always agree. Blocks whose texture is missing or colourless stay neutral white, and nothing is written to disk — a mod update or a different texture pack is picked up on the next reload.
 
 ## Performance
 
@@ -69,11 +84,13 @@ Colors are baked into the chunk mesh when it's built, so **the per-frame cost of
 *   Section load with lights: well under a millisecond for normal terrain
 *   Placing or breaking a light: a fraction of a millisecond
 *   Dragging the color picker: a few milliseconds, only while you drag
+*   Resource reload (startup, pack switch, F3+T): one pass over the light-emitting blocks — about 2.4 s on a 400-mod pack, on the reload thread, behind the loading screen
 *   Standing still: nothing
 
 ## Compatibility
 
 *   Client-side only. Servers don't need it; it's safe to join vanilla or modded servers.
+*   **Any modded light source** — colors are derived from the block's own model and texture, so a mod works without waiting for a Lighto update.
 *   **Emberbium** — deeply integrated (chunk meshes, fluids, and a dedicated page in the video settings).
 *   **Emberlens** (Iris/Oculus fork) — compatible; colors ride on vertex color, so the pack's composition chain is untouched. Complementary, BSL, Photon and friends keep their look.
 *   **CheapLighting** — dynamic lights get colored too.

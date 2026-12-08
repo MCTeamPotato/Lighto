@@ -1,3 +1,23 @@
+# 1.1.3
+
+Modded light sources now color themselves, and the bundled per-mod tables are gone.
+
+### Added
+
+- **Colors derived from the mod's own textures.** On every resource reload, every block that emits light but has no table entry gets a color computed from its model: the blockstate is followed to its model, the model's textures are resolved (parent chains and `#variable` references included), and the particle texture — or, when that is a blank placeholder, the brightest texture the model references, or finally `textures/block/<block path>.png` — is averaged and softened to the same pastel range as the built-in table. Colors follow resource packs, cover mods installed after this build, and need no per-mod JSON at all.
+- **Derived colors are a real table layer.** They sit below the resource-pack and user layers: a block or `#tag` entry always wins, a block you removed stays removed, and `replace: true` turns derivation off. The editor shows them as built-in colors, so its suggestion and the automatic color cannot disagree.
+
+### Changed
+
+- **The 79 bundled tables are removed** — 1,773 entries, about 20 KB. They were a snapshot of what the derivation now produces at runtime and went stale as soon as a pack updated one of those mods.
+- **The editor's suggestion and the automatic table share one implementation** (`TextureColors`), so the same texture cannot yield two different colors depending on which path asked.
+- **`docs/curseforge.md`** now documents the automatic modded support alongside the manual table workflow.
+
+### Notes
+
+- Derivation runs once per resource reload on the reload thread. On a 400-mod pack (All the Mods 9) it takes about 2.4 s, hidden behind the loading screen; the client tick is never blocked.
+- Blocks whose texture is missing, fully transparent or colourless are left uncolored and keep neutral white light.
+
 # 1.1.2
 
 Colors for 79 more mods out of the box, a suggestion path that no longer reads blank placeholder sprites, and two small fixes.
